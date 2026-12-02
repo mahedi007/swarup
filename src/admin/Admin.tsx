@@ -1,0 +1,657 @@
+import { useCallback, useEffect, useState } from 'react'
+import { Link, NavLink, Route, Routes, useNavigate } from 'react-router-dom'
+import { bn, SITE } from '../../shared/site'
+import { GROUPS, TYPE_BY_CODE } from '../../shared/types'
+import { api, ApiError } from '../lib/api'
+import { adminToken } from '../lib/storage'
+import { usePageTitle } from '../lib/usePageTitle'
+
+const METHOD: Record<string, { name: string; color: string }> = {
+  bkash: { name: 'বিকাশ', color: '#d12053' },
+  nagad: { name: 'নগদ', color: '#ec6a1c' },
+  rocket: { name: 'রকেট', color: '#8c3494' },
+}
+const STATUS: Record<string, { name: string; cls: string }> = {
+  pending: { name: 'অপেক্ষমাণ', cls: 'bg-amber-100 text-amber-800' },
+  approved: { name: 'অনুমোদিত', cls: 'bg-emerald-100 text-emerald-800' },
+  rejected: { name: 'বাতিল', cls: 'bg-red-100 text-red-700' },
+  failed: { name: 'ব্যর্থ', cls: 'bg-red-100 text-red-700' },
+  cancelled: { name: 'বাতিল করেছেন', cls: 'bg-slate-100 text-slate-600' },
+}
+
+const fmtTime = (ms: number) =>
+  new Date(ms).toLocaleString('bn-BD', { timeZone: 'Asia/Dhaka', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
+const taka = (n: number) => `৳${bn(Number(n || 0).toLocaleString('en-IN'))}`
+
+function useAdmin() {
+  const nav = useNavigate()
+  const token = adminToken.get()
+  const call = useCallback(
+    async <T,>(fn: (t: string | null) => Promise<T>): Promise<T> => {
+      try {
+        return await fn(token)
+      } catch (e) {
+        if (e instanceof ApiError && e.status === 401) {
+          adminToken.set(null)
+          nav('/admin')
+        }
+        throw e
+      }
+    },
+    [token, nav],
+  )
+  return { token, call }
+}
+
+// ---------------- login ----------------
+function Login({ onDone }: { onDone: () => void }) {
+  const [pw, setPw] = useState('')
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState(false)
+  return (
+    <div className="min-h-dvh grid place-items-center bg-mist px-5">
+      <form
+        className="w-full max-w-sm bg-white rounded-[28px] border border-line p-8"
+        onSubmit={async (e) => {
+          e.preventDefault()
+          setBusy(true)
+          setErr('')
+          try {
+            const r = await api.post<{ token: string }>('/api/admin/login', { password: pw })
+            adminToken.set(r.token)
+            onDone()
+          } catch (e) {
+            setErr((e as Error).message)
+            setBusy(false)
+          }
+        }}
+      >
+        <p className="font-display font-extrabold text-3xl text-indigo">{SITE.name} অ্যাডমিন</p>
+        <label className="block mt-6">
+          <span className="font-display font-semibold">পাসওয়ার্ড</span>
+          <input type="password" className="field mt-1.5" value={pw} onChange={(e) => setPw(e.target.value)} autoFocus required />
+        </label>
+        {err && <p className="mt-3 text-red-700">{err}</p>}
+        <button className="btn btn-primary w-full mt-6" disabled={busy}>
+          {busy ? 'যাচাই হচ্ছে…' : 'লগইন করুন'}
+        </button>
+      </form>
+    </div>
+  )
+}
+
+// ---------------- overview ----------------
+interface Overview {
+  results: number
+  today: number
+  premium: number
+  revenue: number
+  revenueToday: number
+  pending: number
+  approved: number
+  types: { type: string; n: number }[]
+  days: { day: number; tests: number; revenue: number }[]
+}
+
+function Tile({ label, value, hint }: { label: string; value: string; hint?: string }) {
+  return (
+    <div className="bg-white rounded-2xl border border-line p-5">
+      <p className="text-ink-soft text-sm">{label}</p>
+      <p className="font-display font-extrabold text-3xl mt-1">{value}</p>
+      {hint && <p className="text-sm text-ink-soft mt-1">{hint}</p>}
+    </div>
+  )
+}
+
+function Bars({ days, field, color, label }: { days: Overview['days']; field: 'tests' | 'revenue'; color: string; label: string }) {
+  const max = Math.max(1, ...days.map((d) => d[field]))
+  return (
+    <div className="bg-white rounded-2xl border border-line p-5">
+      <p className="font-display font-bold text-lg">{label}</p>
+      <div className="mt-4 flex items-end gap-1.5 h-40">
+        {days.map((d) => (
+          <div key={d.day} className="flex-1 flex flex-col items-center justify-end h-full group relative">
+            <span className="absolute -top-6 text-xs font-semibold opacity-0 group-hover:opacity-100 whitespace-nowrap">
+              {field === 'revenue' ? taka(d[field]) : bn(d[field])}
+            </span>
+            <div className="w-full rounded-t-md" style={{ height: `${Math.max(2, (d[field] / max) * 100)}%`, background: color }} />
+          </div>
+        ))}
+      </div>
+      <div className="mt-2 flex justify-between text-xs text-ink-soft">
+        <span>{new Date(days[0].day).toLocaleDateString('bn-BD', { day: 'numeric', month: 'short' })}</span>
+        <span>আজ</span>
+      </div>
+    </div>
+  )
+}
+
+function OverviewPage() {
+  usePageTitle('অ্যাডমিন')
+  const { call } = useAdmin()
+  const [o, setO] = useState<Overview | null>(null)
+  useEffect(() => {
+    call((t) => api.get<Overview>('/api/admin/overview', t)).then(setO).catch(() => {})
+  }, [call])
+  if (!o) return <p className="text-ink-soft">লোড হচ্ছে…</p>
+  const conv = o.results ? Math.round((o.premium / o.results) * 1000) / 10 : 0
+  const maxType = Math.max(1, ...o.types.map((t) => t.n))
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
+        <Tile label="আজকের পরীক্ষা" value={bn(o.today)} hint={`মোট ${bn(o.results)}টি`} />
+        <Tile label="আজকের আয়" value={taka(o.revenueToday)} hint={`মোট ${taka(o.revenue)}`} />
+        <Tile label="প্রিমিয়াম আনলক" value={bn(o.premium)} hint={`রূপান্তর হার ${bn(conv)}%`} />
+        <Link to="/admin/payments" className="block">
+          <Tile label="যাচাইয়ের অপেক্ষায়" value={bn(o.pending)} hint={o.pending ? 'এখনই দেখুন' : 'সব পরিষ্কার'} />
+        </Link>
+      </div>
+      <div className="grid lg:grid-cols-2 gap-4">
+        <Bars days={o.days} field="tests" color="#262a6e" label="গত ১৪ দিনের পরীক্ষা" />
+        <Bars days={o.days} field="revenue" color="#2e9e6b" label="গত ১৪ দিনের আয়" />
+      </div>
+      <div className="bg-white rounded-2xl border border-line p-5">
+        <p className="font-display font-bold text-lg">ধরন অনুযায়ী বণ্টন</p>
+        {o.types.length === 0 && <p className="text-ink-soft mt-3">এখনও কোনো ফলাফল নেই।</p>}
+        <div className="mt-4 grid md:grid-cols-2 gap-x-10 gap-y-2.5">
+          {o.types.map((t) => {
+            const ty = TYPE_BY_CODE[t.type]
+            const g = GROUPS[ty?.group ?? 'thinker']
+            return (
+              <div key={t.type} className="flex items-center gap-3">
+                <span className="w-28 shrink-0 font-display font-semibold">
+                  {ty?.name} <span className="text-ink-soft text-sm">{t.type}</span>
+                </span>
+                <div className="flex-1 h-3 rounded-full bg-mist overflow-hidden">
+                  <div className="h-full rounded-full" style={{ width: `${(t.n / maxType) * 100}%`, background: g.color }} />
+                </div>
+                <span className="w-12 text-right tabular-nums">{bn(t.n)}</span>
+              </div>
+            )
+          })}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// ---------------- payments ----------------
+interface PaymentRow {
+  id: string
+  result_id: string
+  method: string
+  gateway: string
+  amount: number
+  sender: string | null
+  trx_id: string | null
+  status: string
+  note: string | null
+  created_at: number
+  code: string | null
+  name: string | null
+}
+
+function PaymentsPage({ onChange }: { onChange: () => void }) {
+  usePageTitle('পেমেন্ট — অ্যাডমিন')
+  const { call } = useAdmin()
+  const [status, setStatus] = useState('pending')
+  const [q, setQ] = useState('')
+  const [page, setPage] = useState(1)
+  const [data, setData] = useState<{ items: PaymentRow[]; hasMore: boolean } | null>(null)
+  const [rejecting, setRejecting] = useState<string | null>(null)
+  const [note, setNote] = useState('')
+
+  const load = useCallback(() => {
+    const qs = new URLSearchParams({ status, q, page: String(page) })
+    call((t) => api.get<{ items: PaymentRow[]; hasMore: boolean }>(`/api/admin/payments?${qs}`, t)).then(setData).catch(() => {})
+  }, [call, status, q, page])
+  useEffect(load, [load])
+
+  async function act(id: string, action: 'approve' | 'reject', n?: string) {
+    await call((t) => api.post(`/api/admin/payments/${id}`, { action, note: n }, t))
+    setRejecting(null)
+    setNote('')
+    load()
+    onChange()
+  }
+
+  return (
+    <div>
+      <div className="flex flex-wrap gap-3 items-center">
+        <div className="flex rounded-full bg-white border border-line p-1">
+          {['pending', 'approved', 'rejected', 'all'].map((s) => (
+            <button
+              key={s}
+              onClick={() => {
+                setStatus(s)
+                setPage(1)
+              }}
+              className={`px-4 py-1.5 rounded-full font-display font-semibold ${status === s ? 'bg-indigo text-white' : 'text-ink-soft'}`}
+            >
+              {s === 'all' ? 'সব' : STATUS[s].name}
+            </button>
+          ))}
+        </div>
+        <input
+          className="field !w-auto flex-1 min-w-[200px] !py-2"
+          placeholder="TrxID, নম্বর বা ফলাফল কোড দিয়ে খুঁজুন"
+          value={q}
+          onChange={(e) => {
+            setQ(e.target.value)
+            setPage(1)
+          }}
+        />
+      </div>
+
+      {status === 'pending' && (
+        <p className="mt-4 text-sm text-ink-soft">
+          অনুমোদনের আগে আপনার বিকাশ/নগদ অ্যাপে ট্রানজেকশন আইডি, প্রেরকের নম্বর আর টাকার অঙ্ক মিলিয়ে দেখুন।
+        </p>
+      )}
+
+      <div className="mt-4 space-y-3">
+        {data?.items.length === 0 && <p className="bg-white rounded-2xl border border-line p-8 text-center text-ink-soft">এই তালিকায় কোনো পেমেন্ট নেই।</p>}
+        {data?.items.map((p) => (
+          <div key={p.id} className="bg-white rounded-2xl border border-line p-4 sm:p-5">
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+              <span className="font-display font-bold text-lg w-16" style={{ color: METHOD[p.method]?.color }}>
+                {METHOD[p.method]?.name ?? p.method}
+              </span>
+              <div className="min-w-[150px]">
+                <p className="text-xs text-ink-soft">TrxID</p>
+                <p className="font-display font-bold tracking-wider select-all">{p.trx_id ?? '—'}</p>
+              </div>
+              <div>
+                <p className="text-xs text-ink-soft">প্রেরক</p>
+                <p className="font-semibold tabular-nums select-all">{p.sender ?? '—'}</p>
+              </div>
+              <div>
+                <p className="text-xs text-ink-soft">অঙ্ক</p>
+                <p className="font-semibold">{taka(p.amount)}</p>
+              </div>
+              <div>
+                <p className="text-xs text-ink-soft">ফলাফল</p>
+                <a href={`/result/${p.result_id}`} target="_blank" rel="noreferrer" className="font-semibold text-indigo underline">
+                  {p.code ?? p.result_id}
+                </a>
+                {p.name && <span className="text-ink-soft text-sm"> ({p.name})</span>}
+              </div>
+              <div>
+                <p className="text-xs text-ink-soft">সময়</p>
+                <p className="text-sm">{fmtTime(p.created_at)}</p>
+              </div>
+              <span className={`ml-auto px-3 py-1 rounded-full text-sm font-semibold ${STATUS[p.status]?.cls ?? ''}`}>
+                {STATUS[p.status]?.name ?? p.status}
+                {p.gateway === 'bkash_api' && ' (স্বয়ংক্রিয়)'}
+              </span>
+            </div>
+            {p.note && <p className="mt-2 text-sm text-ink-soft">নোট: {p.note}</p>}
+            {p.status === 'pending' && rejecting !== p.id && (
+              <div className="mt-4 flex gap-2">
+                <button className="btn !py-2 !px-5 bg-agree text-white" onClick={() => act(p.id, 'approve')}>
+                  অনুমোদন দিন
+                </button>
+                <button className="btn btn-ghost !py-2 !px-5" onClick={() => setRejecting(p.id)}>
+                  বাতিল করুন
+                </button>
+              </div>
+            )}
+            {p.status === 'approved' && p.gateway === 'manual' && (
+              <button className="mt-3 text-sm text-red-700 underline" onClick={() => setRejecting(p.id)}>
+                ভুল অনুমোদন? বাতিল করে রিপোর্ট বন্ধ করুন
+              </button>
+            )}
+            {rejecting === p.id && (
+              <div className="mt-4 flex flex-wrap gap-2">
+                <input
+                  className="field flex-1 min-w-[220px] !py-2"
+                  placeholder="কারণ (ব্যবহারকারী দেখতে পাবেন)"
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  autoFocus
+                />
+                <button className="btn !py-2 !px-5 bg-red-600 text-white" onClick={() => act(p.id, 'reject', note || 'ট্রানজেকশন আইডি মেলেনি')}>
+                  নিশ্চিত বাতিল
+                </button>
+                <button className="btn btn-ghost !py-2 !px-5" onClick={() => setRejecting(null)}>
+                  থাক
+                </button>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+      <Pager page={page} hasMore={!!data?.hasMore} setPage={setPage} />
+    </div>
+  )
+}
+
+function Pager({ page, hasMore, setPage }: { page: number; hasMore: boolean; setPage: (n: number) => void }) {
+  if (page === 1 && !hasMore) return null
+  return (
+    <div className="mt-5 flex justify-between">
+      <button className="btn btn-ghost !py-2" disabled={page === 1} onClick={() => setPage(page - 1)}>
+        আগের পাতা
+      </button>
+      <span className="self-center text-ink-soft">পাতা {bn(page)}</span>
+      <button className="btn btn-ghost !py-2" disabled={!hasMore} onClick={() => setPage(page + 1)}>
+        পরের পাতা
+      </button>
+    </div>
+  )
+}
+
+// ---------------- results ----------------
+interface ResultRow {
+  id: string
+  code: string
+  name: string | null
+  email: string | null
+  gender: string
+  age: string
+  premium: number
+  created_at: number
+}
+
+function ResultsPage() {
+  usePageTitle('ফলাফল — অ্যাডমিন')
+  const { call } = useAdmin()
+  const [q, setQ] = useState('')
+  const [filter, setFilter] = useState('all')
+  const [page, setPage] = useState(1)
+  const [data, setData] = useState<{ items: ResultRow[]; hasMore: boolean } | null>(null)
+
+  const load = useCallback(() => {
+    const qs = new URLSearchParams({ q, filter, page: String(page) })
+    call((t) => api.get<{ items: ResultRow[]; hasMore: boolean }>(`/api/admin/results?${qs}`, t)).then(setData).catch(() => {})
+  }, [call, q, filter, page])
+  useEffect(load, [load])
+
+  async function togglePremium(r: ResultRow) {
+    await call((t) => api.post(`/api/admin/results/${r.id}`, { premium: r.premium !== 1 }, t))
+    load()
+  }
+  async function remove(r: ResultRow) {
+    if (!confirm(`${r.id} ফলাফল ও এর পেমেন্ট মুছে ফেলবেন? এটা ফেরানো যাবে না।`)) return
+    await call((t) => api.del(`/api/admin/results/${r.id}`, t))
+    load()
+  }
+
+  return (
+    <div>
+      <div className="flex flex-wrap gap-3 items-center">
+        <div className="flex rounded-full bg-white border border-line p-1">
+          {[
+            ['all', 'সব'],
+            ['premium', 'প্রিমিয়াম'],
+            ['free', 'ফ্রি'],
+          ].map(([k, l]) => (
+            <button
+              key={k}
+              onClick={() => {
+                setFilter(k)
+                setPage(1)
+              }}
+              className={`px-4 py-1.5 rounded-full font-display font-semibold ${filter === k ? 'bg-indigo text-white' : 'text-ink-soft'}`}
+            >
+              {l}
+            </button>
+          ))}
+        </div>
+        <input
+          className="field !w-auto flex-1 min-w-[200px] !py-2"
+          placeholder="কোড, নাম, ইমেইল বা ধরন দিয়ে খুঁজুন"
+          value={q}
+          onChange={(e) => {
+            setQ(e.target.value)
+            setPage(1)
+          }}
+        />
+      </div>
+      <div className="mt-4 bg-white rounded-2xl border border-line overflow-x-auto">
+        <table className="w-full text-left min-w-[760px]">
+          <thead className="text-sm text-ink-soft border-b border-line">
+            <tr>
+              <th className="p-3 font-semibold">কোড</th>
+              <th className="p-3 font-semibold">ধরন</th>
+              <th className="p-3 font-semibold">নাম / ইমেইল</th>
+              <th className="p-3 font-semibold">সময়</th>
+              <th className="p-3 font-semibold">প্রিমিয়াম</th>
+              <th className="p-3" />
+            </tr>
+          </thead>
+          <tbody>
+            {data?.items.map((r) => (
+              <tr key={r.id} className="border-b border-line last:border-0">
+                <td className="p-3">
+                  <a href={`/result/${r.id}`} target="_blank" rel="noreferrer" className="text-indigo underline tracking-wide">
+                    {r.id}
+                  </a>
+                </td>
+                <td className="p-3 font-display font-semibold">
+                  {TYPE_BY_CODE[r.code.slice(0, 4)]?.name} <span className="text-ink-soft text-sm">{r.code}</span>
+                </td>
+                <td className="p-3 text-sm">
+                  {r.name ?? '—'}
+                  {r.email && <span className="block text-ink-soft">{r.email}</span>}
+                </td>
+                <td className="p-3 text-sm">{fmtTime(r.created_at)}</td>
+                <td className="p-3">
+                  <button
+                    onClick={() => togglePremium(r)}
+                    className={`px-3 py-1 rounded-full text-sm font-semibold ${r.premium ? 'bg-emerald-100 text-emerald-800' : 'bg-mist text-ink-soft'}`}
+                    title="চাপ দিলে বদলাবে"
+                  >
+                    {r.premium ? 'খোলা' : 'বন্ধ'}
+                  </button>
+                </td>
+                <td className="p-3 text-right">
+                  <button className="text-sm text-red-700 underline" onClick={() => remove(r)}>
+                    মুছুন
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {data?.items.length === 0 && <p className="p-8 text-center text-ink-soft">কোনো ফলাফল পাওয়া যায়নি।</p>}
+      </div>
+      <Pager page={page} hasMore={!!data?.hasMore} setPage={setPage} />
+    </div>
+  )
+}
+
+// ---------------- settings ----------------
+function SettingsPage() {
+  usePageTitle('সেটিংস — অ্যাডমিন')
+  const { call, token } = useAdmin()
+  const [s, setS] = useState<Record<string, string> | null>(null)
+  const [apiReady, setApiReady] = useState(false)
+  const [mode, setMode] = useState('sandbox')
+  const [msg, setMsg] = useState('')
+
+  useEffect(() => {
+    call((t) => api.get<{ settings: Record<string, string>; bkashApiConfigured: boolean; bkashMode: string }>('/api/admin/settings', t))
+      .then((r) => {
+        setS(r.settings)
+        setApiReady(r.bkashApiConfigured)
+        setMode(r.bkashMode)
+      })
+      .catch(() => {})
+  }, [call])
+
+  if (!s) return <p className="text-ink-soft">লোড হচ্ছে…</p>
+  const set = (k: string, v: string) => setS({ ...s, [k]: v })
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault()
+    setMsg('')
+    try {
+      await call((t) => api.put('/api/admin/settings', s, t))
+      setMsg('সেটিংস সংরক্ষিত হয়েছে।')
+    } catch (err) {
+      setMsg((err as Error).message)
+    }
+  }
+
+  return (
+    <form onSubmit={save} className="space-y-6 max-w-3xl">
+      <section className="bg-white rounded-2xl border border-line p-6">
+        <p className="font-display font-bold text-xl">রিপোর্টের মূল্য</p>
+        <label className="mt-3 flex items-center gap-3">
+          <span className="font-display text-2xl">৳</span>
+          <input type="number" min={1} className="field !w-40" value={s.price} onChange={(e) => set('price', e.target.value)} />
+        </label>
+      </section>
+
+      {(['bkash', 'nagad', 'rocket'] as const).map((k) => (
+        <section key={k} className="bg-white rounded-2xl border border-line p-6">
+          <div className="flex items-center justify-between">
+            <p className="font-display font-bold text-xl" style={{ color: METHOD[k].color }}>
+              {METHOD[k].name}
+            </p>
+            <label className="flex items-center gap-2 font-display font-semibold">
+              <input type="checkbox" className="w-5 h-5 accent-indigo" checked={s[`${k}_enabled`] === '1'} onChange={(e) => set(`${k}_enabled`, e.target.checked ? '1' : '0')} />
+              চালু
+            </label>
+          </div>
+          <div className="mt-4 grid sm:grid-cols-2 gap-4">
+            <label>
+              <span className="text-sm text-ink-soft">যে নম্বরে টাকা আসবে</span>
+              <input className="field mt-1" value={s[`${k}_number`]} onChange={(e) => set(`${k}_number`, e.target.value)} />
+            </label>
+            <label>
+              <span className="text-sm text-ink-soft">অ্যাকাউন্টের ধরন</span>
+              <select className="field mt-1" value={s[`${k}_type`]} onChange={(e) => set(`${k}_type`, e.target.value)}>
+                <option value="personal">পার্সোনাল (সেন্ড মানি)</option>
+                <option value="merchant">মার্চেন্ট (পেমেন্ট)</option>
+                <option value="agent">এজেন্ট (ক্যাশ আউট)</option>
+              </select>
+            </label>
+          </div>
+        </section>
+      ))}
+
+      <section className="bg-white rounded-2xl border border-line p-6">
+        <p className="font-display font-bold text-xl">বিকাশ স্বয়ংক্রিয় পেমেন্ট (API)</p>
+        <p className="mt-1 text-sm text-ink-soft">
+          {apiReady
+            ? `API কী সেট করা আছে (${mode === 'production' ? 'লাইভ' : 'স্যান্ডবক্স'} মোড)। চালু করলে ব্যবহারকারী বিকাশ পাতায় পেমেন্ট করবেন এবং রিপোর্ট সঙ্গে সঙ্গে খুলে যাবে।`
+            : 'API কী সেট করা নেই। বিকাশ মার্চেন্ট অ্যাকাউন্ট থেকে পাওয়া BKASH_APP_KEY, BKASH_APP_SECRET, BKASH_USERNAME, BKASH_PASSWORD Cloudflare-এর Environment variables-এ যোগ করুন।'}
+        </p>
+        <label className="mt-3 flex items-center gap-2 font-display font-semibold">
+          <input
+            type="checkbox"
+            className="w-5 h-5 accent-indigo"
+            disabled={!apiReady}
+            checked={s.bkash_api_enabled === '1'}
+            onChange={(e) => set('bkash_api_enabled', e.target.checked ? '1' : '0')}
+          />
+          স্বয়ংক্রিয় বিকাশ পেমেন্ট চালু
+        </label>
+      </section>
+
+      <section className="bg-white rounded-2xl border border-line p-6">
+        <p className="font-display font-bold text-xl">পেমেন্ট পাতার নোট</p>
+        <textarea
+          className="field mt-3 min-h-24"
+          value={s.payment_note}
+          onChange={(e) => set('payment_note', e.target.value)}
+          placeholder="যেমন: রাত ১১টার পর জমা দেওয়া পেমেন্ট পরদিন সকালে যাচাই হবে।"
+        />
+      </section>
+
+      <div className="flex flex-wrap items-center gap-4">
+        <button className="btn btn-primary">সেটিংস সংরক্ষণ করুন</button>
+        {msg && <span className="text-ink-soft">{msg}</span>}
+      </div>
+
+      <section className="bg-white rounded-2xl border border-line p-6">
+        <p className="font-display font-bold text-xl">ডেটা ডাউনলোড (CSV)</p>
+        <div className="mt-3 flex gap-3">
+          <a className="btn btn-ghost !py-2" href={`/api/admin/export?what=payments&token=${encodeURIComponent(token ?? '')}`}>
+            পেমেন্টের তালিকা
+          </a>
+          <a className="btn btn-ghost !py-2" href={`/api/admin/export?what=results&token=${encodeURIComponent(token ?? '')}`}>
+            ফলাফলের তালিকা
+          </a>
+        </div>
+      </section>
+    </form>
+  )
+}
+
+// ---------------- shell ----------------
+export default function Admin() {
+  const [authed, setAuthed] = useState(!!adminToken.get())
+  const [pending, setPending] = useState(0)
+  const nav = useNavigate()
+
+  const refreshPending = useCallback(() => {
+    const t = adminToken.get()
+    if (!t) return
+    api
+      .get<Overview>('/api/admin/overview', t)
+      .then((o) => setPending(o.pending))
+      .catch((e) => {
+        if (e instanceof ApiError && e.status === 401) {
+          adminToken.set(null)
+          setAuthed(false)
+        }
+      })
+  }, [])
+
+  useEffect(() => {
+    if (!authed) return
+    refreshPending()
+    const i = setInterval(refreshPending, 30000)
+    return () => clearInterval(i)
+  }, [authed, refreshPending])
+
+  if (!authed) return <Login onDone={() => setAuthed(true)} />
+
+  const link = ({ isActive }: { isActive: boolean }) =>
+    `flex items-center justify-between px-4 py-2.5 rounded-xl font-display font-semibold ${isActive ? 'bg-white/15 text-white' : 'text-white/70 hover:text-white'}`
+
+  return (
+    <div className="min-h-dvh bg-mist md:grid md:grid-cols-[240px_1fr]">
+      <aside className="bg-indigo text-white md:min-h-dvh p-4 md:p-5 flex md:flex-col gap-2 md:gap-1 overflow-x-auto">
+        <Link to="/" className="hidden md:block font-display font-extrabold text-2xl px-4 py-3 mb-4">
+          {SITE.name}
+          <span className="block text-sm font-semibold text-turmeric">অ্যাডমিন প্যানেল</span>
+        </Link>
+        <NavLink end to="/admin" className={link}>
+          সারসংক্ষেপ
+        </NavLink>
+        <NavLink to="/admin/payments" className={link}>
+          পেমেন্ট
+          {pending > 0 && <span className="ml-2 rounded-full bg-turmeric text-indigo-deep text-xs px-2 py-0.5">{bn(pending)}</span>}
+        </NavLink>
+        <NavLink to="/admin/results" className={link}>
+          ফলাফল
+        </NavLink>
+        <NavLink to="/admin/settings" className={link}>
+          সেটিংস
+        </NavLink>
+        <button
+          className="md:mt-auto px-4 py-2.5 text-left text-white/60 hover:text-white font-display font-semibold whitespace-nowrap"
+          onClick={() => {
+            adminToken.set(null)
+            setAuthed(false)
+            nav('/admin')
+          }}
+        >
+          লগআউট
+        </button>
+      </aside>
+      <main className="p-5 md:p-8 min-w-0">
+        <Routes>
+          <Route index element={<OverviewPage />} />
+          <Route path="payments" element={<PaymentsPage onChange={refreshPending} />} />
+          <Route path="results" element={<ResultsPage />} />
+          <Route path="settings" element={<SettingsPage />} />
+        </Routes>
+      </main>
+    </div>
+  )
+}
