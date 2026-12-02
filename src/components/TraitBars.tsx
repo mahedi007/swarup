@@ -1,12 +1,13 @@
-import { DIMENSIONS } from '../../shared/dimensions'
 import type { TraitScore } from '../../shared/scoring'
 import { bn } from '../../shared/site'
+import { useContent } from '../lib/content'
 
 export function TraitBars({ traits }: { traits: TraitScore[] }) {
+  const { dimBy } = useContent()
   return (
     <div className="space-y-8">
       {traits.map((t) => {
-        const d = DIMENSIONS.find((x) => x.key === t.key)!
+        const d = dimBy[t.key]
         const color = d.colors[0]
         const pos = 100 - t.pct0 // pole 0 sits on the left
         return (

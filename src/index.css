@@ -184,3 +184,28 @@ h4 {
     break-before: page;
   }
 }
+
+@keyframes modal-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes modal-rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+.modal-fade {
+  animation: modal-fade 0.2s ease-out both;
+}
+.modal-rise {
+  animation: modal-rise 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* locked premium preview */
+.locked-text {
+  filter: blur(5px);
+  user-select: none;
+  pointer-events: none;
+}

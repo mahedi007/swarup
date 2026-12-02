@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import './index.css'
 import { Layout } from './components/Layout'
+import { ContentProvider } from './lib/content'
 import Home from './pages/Home'
 import Test from './pages/Test'
 import Result from './pages/Result'
@@ -17,6 +18,7 @@ const Admin = lazy(() => import('./admin/Admin'))
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
+    <ContentProvider>
     <BrowserRouter>
       <Routes>
         <Route
@@ -40,5 +42,6 @@ createRoot(document.getElementById('root')!).render(
         </Route>
       </Routes>
     </BrowserRouter>
+    </ContentProvider>
   </StrictMode>,
 )

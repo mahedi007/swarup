@@ -1,5 +1,6 @@
 export interface Env {
   DB: D1Database
+  ASSETS: Fetcher
   ADMIN_PASSWORD?: string
   SESSION_SECRET?: string
   BKASH_MODE?: string
@@ -84,6 +85,7 @@ export async function ensureSchema(db: D1Database) {
     db.prepare(`CREATE INDEX IF NOT EXISTS idx_payments_result ON payments(result_id)`),
     db.prepare(`CREATE INDEX IF NOT EXISTS idx_payments_status ON payments(status, created_at)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS content (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER NOT NULL)`),
   ])
   schemaReady = true
 }
@@ -156,4 +158,28 @@ export function safeEqual(a: string, b: string): boolean {
   let r = 0
   for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i)
   return r === 0
+}
+
+// ---------------- editable content ----------------
+export async function getContent(db: D1Database, keys?: string[]): Promise<Record<string, unknown>> {
+  const stmt = keys?.length
+    ? db.prepare(`SELECT key, value FROM content WHERE key IN (${keys.map(() => '?').join(',')})`).bind(...keys)
+    : db.prepare(`SELECT key, value FROM content WHERE key != 'logo'`)
+  const { results } = await stmt.all<{ key: string; value: string }>()
+  const out: Record<string, unknown> = {}
+  for (const r of results) {
+    try {
+      out[r.key] = JSON.parse(r.value)
+    } catch {
+      /* skip broken rows */
+    }
+  }
+  return out
+}
+
+export async function putContent(db: D1Database, key: string, value: unknown) {
+  await db
+    .prepare(`INSERT INTO content (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`)
+    .bind(key, JSON.stringify(value), Date.now())
+    .run()
 }

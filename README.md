@@ -79,6 +79,17 @@ Redeploy, then turn on **স্বয়ংক্রিয় বিকাশ �
 
 ---
 
+## Editing content, brand and logo (`/admin` → কনটেন্ট ও ব্র্যান্ড)
+No code needed. Everything below is saved in D1 and shows on the live site as soon as you save it:
+- **ব্র্যান্ড ও লোগো** (Brand & logo): site name, English name, tagline and description (used for Google and Facebook previews), plus a logo upload (SVG is best; PNG/JPG/WEBP up to 300KB also work). The logo is also used as the browser-tab icon. You can choose whether to show the name next to the logo.
+- **পাতার লেখা** (Page text): every heading, paragraph and button on every page, grouped by page (home, test, result, payment popup, types, theory, my results, footer).
+- **১৬টি ধরন** (16 types): each type's name, tagline, description, strengths, weaknesses and careers.
+- **পূর্ণ রিপোর্ট** (Full report): all premium chapters for each type, plus the paragraphs that change with each person's percentages. These are never sent to the browser before payment.
+- **প্রশ্নাবলি** (Questions): reword any of the 60 statements. Change only the wording, not the meaning, or the scoring will be wrong.
+- **মাত্রা, দল ও কৌশল** (Dimensions, groups & strategies): the names and descriptions of the 5 dimensions, the 4 groups (including their colours) and the 4 strategies.
+
+Every section has an **আগের লেখায় ফেরান** (Restore original text) button that resets it to the built-in text.
+
 ## Admin dashboard (`/admin`)
 - **সারসংক্ষেপ** (Overview): tests today and in total, revenue, premium conversion rate, pending payments, a 14-day tests chart, a 14-day revenue chart, and the type distribution
 - **পেমেন্ট** (Payments): pending, approved and rejected payments, search by TrxID, phone number or result code, approve or reject, and undo a wrong approval
@@ -108,13 +119,13 @@ For hot-reload while editing the UI, run `npm run preview` in one terminal and `
 
 ## Project map
 ```
-shared/            questions, scoring, 16 type profiles, brand settings (used by both sides)
+shared/            questions, scoring, 16 type profiles, editable page copy (copy.ts), brand settings
 src/pages/         Home, Test, Result, Unlock (checkout), Types, TypeDetail, Theory, MyResults
 src/admin/         Admin dashboard
-src/components/    Emblem (generated kantha-stitch type emblems), TraitBars, PremiumReport
+src/components/    Character (flat-vector type illustrations), Emblem (kantha-stitch type marks), TraitBars, PremiumReport, UnlockPanel, Modal
+src/admin/         Admin dashboard + ContentEditor
 functions/api/     results, payments, settings, stats, bkash/*, admin/*
 functions/_lib/    DB schema, auth, bKash client, premium report content
 ```
 
-To rename the brand, edit `shared/site.ts`, the `<title>` in `index.html`, and `public/favicon.svg`.
-new update
+To rename the brand, use Admin → কনটেন্ট ও ব্র্যান্ড (Content & brand). The defaults live in `shared/site.ts` and `shared/copy.ts`.

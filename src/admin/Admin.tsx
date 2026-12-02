@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { Link, NavLink, Route, Routes, useNavigate } from 'react-router-dom'
-import { bn, SITE } from '../../shared/site'
+
+import { bn } from '../../shared/site'
 import { GROUPS, TYPE_BY_CODE } from '../../shared/types'
+import { useContent } from '../lib/content'
 import { api, ApiError } from '../lib/api'
 import { adminToken } from '../lib/storage'
 import { usePageTitle } from '../lib/usePageTitle'
@@ -44,7 +46,10 @@ function useAdmin() {
 }
 
 // ---------------- login ----------------
+const ContentEditor = lazy(() => import('./ContentEditor'))
+
 function Login({ onDone }: { onDone: () => void }) {
+  const { site } = useContent()
   const [pw, setPw] = useState('')
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
@@ -66,7 +71,7 @@ function Login({ onDone }: { onDone: () => void }) {
           }
         }}
       >
-        <p className="font-display font-extrabold text-3xl text-indigo">{SITE.name} অ্যাডমিন</p>
+        <p className="font-display font-extrabold text-3xl text-indigo">{site.name} অ্যাডমিন</p>
         <label className="block mt-6">
           <span className="font-display font-semibold">পাসওয়ার্ড</span>
           <input type="password" className="field mt-1.5" value={pw} onChange={(e) => setPw(e.target.value)} autoFocus required />
@@ -205,7 +210,9 @@ function PaymentsPage({ onChange }: { onChange: () => void }) {
     const qs = new URLSearchParams({ status, q, page: String(page) })
     call((t) => api.get<{ items: PaymentRow[]; hasMore: boolean }>(`/api/admin/payments?${qs}`, t)).then(setData).catch(() => {})
   }, [call, status, q, page])
-  useEffect(load, [load])
+  useEffect(() => {
+    load()
+  }, [load])
 
   async function act(id: string, action: 'approve' | 'reject', n?: string) {
     await call((t) => api.post(`/api/admin/payments/${id}`, { action, note: n }, t))
@@ -365,7 +372,9 @@ function ResultsPage() {
     const qs = new URLSearchParams({ q, filter, page: String(page) })
     call((t) => api.get<{ items: ResultRow[]; hasMore: boolean }>(`/api/admin/results?${qs}`, t)).then(setData).catch(() => {})
   }, [call, q, filter, page])
-  useEffect(load, [load])
+  useEffect(() => {
+    load()
+  }, [load])
 
   async function togglePremium(r: ResultRow) {
     await call((t) => api.post(`/api/admin/results/${r.id}`, { premium: r.premium !== 1 }, t))
@@ -583,6 +592,7 @@ function SettingsPage() {
 
 // ---------------- shell ----------------
 export default function Admin() {
+  const { site } = useContent()
   const [authed, setAuthed] = useState(!!adminToken.get())
   const [pending, setPending] = useState(0)
   const nav = useNavigate()
@@ -617,7 +627,7 @@ export default function Admin() {
     <div className="min-h-dvh bg-mist md:grid md:grid-cols-[240px_1fr]">
       <aside className="bg-indigo text-white md:min-h-dvh p-4 md:p-5 flex md:flex-col gap-2 md:gap-1 overflow-x-auto">
         <Link to="/" className="hidden md:block font-display font-extrabold text-2xl px-4 py-3 mb-4">
-          {SITE.name}
+          {site.name}
           <span className="block text-sm font-semibold text-turmeric">অ্যাডমিন প্যানেল</span>
         </Link>
         <NavLink end to="/admin" className={link}>
@@ -630,8 +640,11 @@ export default function Admin() {
         <NavLink to="/admin/results" className={link}>
           ফলাফল
         </NavLink>
+        <NavLink to="/admin/content" className={link}>
+          কনটেন্ট ও ব্র্যান্ড
+        </NavLink>
         <NavLink to="/admin/settings" className={link}>
-          সেটিংস
+          পেমেন্ট সেটিংস
         </NavLink>
         <button
           className="md:mt-auto px-4 py-2.5 text-left text-white/60 hover:text-white font-display font-semibold whitespace-nowrap"
@@ -650,6 +663,14 @@ export default function Admin() {
           <Route path="payments" element={<PaymentsPage onChange={refreshPending} />} />
           <Route path="results" element={<ResultsPage />} />
           <Route path="settings" element={<SettingsPage />} />
+          <Route
+            path="content"
+            element={
+              <Suspense fallback={<p className="text-ink-soft">লোড হচ্ছে…</p>}>
+                <ContentEditor />
+              </Suspense>
+            }
+          />
         </Routes>
       </main>
     </div>

@@ -1,4 +1,4 @@
-import { GROUPS, TYPE_BY_CODE } from '../../shared/types'
+import { useContent } from '../lib/content'
 
 /**
  * A nakshi-kantha inspired emblem generated from the four letters of a type.
@@ -8,8 +8,9 @@ import { GROUPS, TYPE_BY_CODE } from '../../shared/types'
  * tactics J: stitched corner marks   | P: running-stitch waves
  */
 export function Emblem({ code, size = 120, className = '' }: { code: string; size?: number; className?: string }) {
-  const type = TYPE_BY_CODE[code.slice(0, 4)]
-  const g = GROUPS[type?.group ?? 'thinker']
+  const { typeBy, groups } = useContent()
+  const type = typeBy[code.slice(0, 4)]
+  const g = groups[type?.group ?? 'thinker']
   const [m, e, n, t] = code.slice(0, 4).split('')
   const c = 60
   const stitch = { stroke: g.deep, strokeWidth: 2.2, strokeLinecap: 'round' as const, fill: 'none' }

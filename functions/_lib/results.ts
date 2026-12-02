@@ -1,5 +1,6 @@
 import type { ResultPayload } from '../../shared/report'
 import type { TraitScore } from '../../shared/scoring'
+import { getContent } from './core'
 import { buildReport } from './premium'
 
 interface Row {
@@ -38,6 +39,17 @@ export async function loadResult(db: D1Database, id: string): Promise<ResultPayl
     createdAt: row.created_at,
     premium,
     payment: pay ? { status: pay.status, method: pay.method, trxId: pay.trx_id, note: pay.note } : null,
-    report: premium ? buildReport(row.type, row.identity, traits) : null,
+    report: premium ? await premiumReport(db, row.type, row.identity, traits) : null,
   }
+}
+
+async function premiumReport(db: D1Database, type: string, identity: 'A' | 'T', traits: TraitScore[]) {
+  const c = await getContent(db, [`type:${type}`, `premium:${type}`, 'traittext', 'dimensions', 'strategies'])
+  return buildReport(type, identity, traits, {
+    type: c[`type:${type}`],
+    premium: c[`premium:${type}`],
+    traittext: c.traittext,
+    dimensions: c.dimensions as Record<string, unknown> | undefined,
+    strategies: c.strategies as Record<string, unknown> | undefined,
+  })
 }
