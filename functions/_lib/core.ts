@@ -1,0 +1,159 @@
+export interface Env {
+  DB: D1Database
+  ADMIN_PASSWORD?: string
+  SESSION_SECRET?: string
+  BKASH_MODE?: string
+  BKASH_APP_KEY?: string
+  BKASH_APP_SECRET?: string
+  BKASH_USERNAME?: string
+  BKASH_PASSWORD?: string
+}
+
+export type Ctx = EventContext<Env, string, Record<string, unknown>>
+
+export function json(data: unknown, status = 200, headers: Record<string, string> = {}): Response {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers },
+  })
+}
+
+export function fail(message: string, status = 400): Response {
+  return json({ error: message }, status)
+}
+
+export async function readJson<T = Record<string, unknown>>(req: Request): Promise<T | null> {
+  try {
+    return (await req.json()) as T
+  } catch {
+    return null
+  }
+}
+
+const ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789'
+export function newId(len = 10): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(len))
+  let s = ''
+  for (const b of bytes) s += ALPHABET[b % ALPHABET.length]
+  return s
+}
+
+/** converts Bangla digits to ASCII and strips spaces/dashes */
+export function normalizeDigits(s: string): string {
+  return s.replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d))).replace(/[\s-]/g, '')
+}
+
+export function clean(v: unknown, max = 120): string | null {
+  if (typeof v !== 'string') return null
+  const s = v.trim().slice(0, max)
+  return s.length ? s : null
+}
+
+// ---------------- schema ----------------
+let schemaReady = false
+export async function ensureSchema(db: D1Database) {
+  if (schemaReady) return
+  await db.batch([
+    db.prepare(`CREATE TABLE IF NOT EXISTS results (
+      id TEXT PRIMARY KEY,
+      type TEXT NOT NULL,
+      identity TEXT NOT NULL,
+      code TEXT NOT NULL,
+      traits TEXT NOT NULL,
+      answers TEXT NOT NULL,
+      name TEXT, email TEXT, gender TEXT, age TEXT,
+      premium INTEGER NOT NULL DEFAULT 0,
+      unlocked_at INTEGER,
+      created_at INTEGER NOT NULL
+    )`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS idx_results_created ON results(created_at)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS payments (
+      id TEXT PRIMARY KEY,
+      result_id TEXT NOT NULL,
+      method TEXT NOT NULL,
+      gateway TEXT NOT NULL DEFAULT 'manual',
+      amount INTEGER NOT NULL,
+      sender TEXT,
+      trx_id TEXT UNIQUE,
+      gateway_payment_id TEXT,
+      status TEXT NOT NULL,
+      note TEXT,
+      created_at INTEGER NOT NULL,
+      reviewed_at INTEGER
+    )`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS idx_payments_result ON payments(result_id)`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS idx_payments_status ON payments(status, created_at)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)`),
+  ])
+  schemaReady = true
+}
+
+// ---------------- settings ----------------
+export const DEFAULT_SETTINGS: Record<string, string> = {
+  price: '100',
+  bkash_enabled: '1',
+  bkash_number: '01XXXXXXXXX',
+  bkash_type: 'personal',
+  nagad_enabled: '1',
+  nagad_number: '01XXXXXXXXX',
+  nagad_type: 'personal',
+  rocket_enabled: '0',
+  rocket_number: '01XXXXXXXXX',
+  rocket_type: 'personal',
+  bkash_api_enabled: '0',
+  payment_note: '',
+}
+
+export async function getSettings(db: D1Database): Promise<Record<string, string>> {
+  const { results } = await db.prepare(`SELECT key, value FROM settings`).all<{ key: string; value: string }>()
+  const out = { ...DEFAULT_SETTINGS }
+  for (const r of results) if (r.key in DEFAULT_SETTINGS) out[r.key] = r.value
+  return out
+}
+
+export function bkashApiConfigured(env: Env): boolean {
+  return !!(env.BKASH_APP_KEY && env.BKASH_APP_SECRET && env.BKASH_USERNAME && env.BKASH_PASSWORD)
+}
+
+export async function unlockResult(db: D1Database, resultId: string) {
+  await db.prepare(`UPDATE results SET premium = 1, unlocked_at = ? WHERE id = ?`).bind(Date.now(), resultId).run()
+}
+
+// ---------------- admin session (HMAC-signed token) ----------------
+const enc = new TextEncoder()
+function b64url(buf: ArrayBuffer | Uint8Array): string {
+  const bytes = buf instanceof Uint8Array ? buf : new Uint8Array(buf)
+  let s = ''
+  for (const b of bytes) s += String.fromCharCode(b)
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+}
+async function hmac(secret: string, data: string): Promise<string> {
+  const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
+  return b64url(await crypto.subtle.sign('HMAC', key, enc.encode(data)))
+}
+function secretOf(env: Env): string {
+  return (env.SESSION_SECRET || '') + '|' + (env.ADMIN_PASSWORD || '')
+}
+export async function signToken(env: Env, hours = 24): Promise<string> {
+  const payload = b64url(enc.encode(JSON.stringify({ exp: Date.now() + hours * 3600_000 })))
+  return `${payload}.${await hmac(secretOf(env), payload)}`
+}
+export async function verifyToken(env: Env, token: string | null): Promise<boolean> {
+  if (!token || !env.ADMIN_PASSWORD) return false
+  const [payload, sig] = token.split('.')
+  if (!payload || !sig) return false
+  const expected = await hmac(secretOf(env), payload)
+  if (!safeEqual(expected, sig)) return false
+  try {
+    const { exp } = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')))
+    return typeof exp === 'number' && exp > Date.now()
+  } catch {
+    return false
+  }
+}
+export function safeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false
+  let r = 0
+  for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i)
+  return r === 0
+}
