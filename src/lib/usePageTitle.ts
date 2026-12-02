@@ -1,8 +1,9 @@
 import { useEffect } from 'react'
-import { SITE } from '../../shared/site'
+import { useContent } from './content'
 
 export function usePageTitle(title?: string) {
+  const { site } = useContent()
   useEffect(() => {
-    document.title = title ? `${title} — ${SITE.name}` : `${SITE.name} — বাংলায় ব্যক্তিত্ব পরীক্ষা`
-  }, [title])
+    document.title = title ? `${title} — ${site.name}` : `${site.name} — ${site.tagline}`
+  }, [title, site.name, site.tagline])
 }

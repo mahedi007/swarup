@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { QUESTIONS, QUESTIONS_PER_PAGE } from '../../shared/questions'
+import { QUESTIONS_PER_PAGE } from '../../shared/questions'
+import { useContent } from '../lib/content'
 import { bn } from '../../shared/site'
 import { api } from '../lib/api'
 import { myResults, progress } from '../lib/storage'
@@ -9,12 +10,13 @@ import { usePageTitle } from '../lib/usePageTitle'
 const VALUES = [3, 2, 1, 0, -1, -2, -3]
 const SIZES = [52, 44, 36, 28, 36, 44, 52]
 const LABELS = ['পুরোপুরি একমত', 'একমত', 'কিছুটা একমত', 'নিরপেক্ষ', 'কিছুটা দ্বিমত', 'দ্বিমত', 'পুরোপুরি দ্বিমত']
-const PAGES = Math.ceil(QUESTIONS.length / QUESTIONS_PER_PAGE)
+const PAGES = Math.ceil(60 / QUESTIONS_PER_PAGE)
 
 function Scale({ qid, value, onPick }: { qid: number; value: number | undefined; onPick: (v: number) => void }) {
+  const { t } = useContent()
   return (
     <div className="flex items-center justify-center gap-2 sm:gap-4 [--dot-scale:0.78] sm:[--dot-scale:1]" role="radiogroup" aria-label="উত্তর বেছে নিন">
-      <span className="hidden sm:block w-20 text-right font-display font-bold text-agree">একমত</span>
+      <span className="hidden sm:block w-20 text-right font-display font-bold text-agree">{t('test.agree')}</span>
       {VALUES.map((v, i) => {
         const color = v > 0 ? 'var(--color-agree)' : v < 0 ? 'var(--color-disagree)' : '#9aa0b8'
         const selected = value === v
@@ -39,13 +41,14 @@ function Scale({ qid, value, onPick }: { qid: number; value: number | undefined;
           </button>
         )
       })}
-      <span className="hidden sm:block w-20 font-display font-bold text-disagree">দ্বিমত</span>
+      <span className="hidden sm:block w-20 font-display font-bold text-disagree">{t('test.disagree')}</span>
     </div>
   )
 }
 
 export default function Test() {
-  usePageTitle('ব্যক্তিত্ব পরীক্ষা')
+  const { t, questions: QUESTIONS } = useContent()
+  usePageTitle(t('nav.cta'))
   const nav = useNavigate()
   const saved = useMemo(() => progress.get(), [])
   const [answers, setAnswers] = useState<Record<number, number>>(saved.answers)
@@ -55,8 +58,12 @@ export default function Test() {
   const [error, setError] = useState('')
   const refs = useRef<Record<number, HTMLDivElement | null>>({})
 
-  useEffect(() => progress.set({ answers, page }), [answers, page])
-  useEffect(() => window.scrollTo({ top: 0 }), [page])
+  useEffect(() => {
+    progress.set({ answers, page })
+  }, [answers, page])
+  useEffect(() => {
+    window.scrollTo({ top: 0 })
+  }, [page])
 
   const pageQs = QUESTIONS.slice(page * QUESTIONS_PER_PAGE, (page + 1) * QUESTIONS_PER_PAGE)
   const answeredCount = Object.keys(answers).length
@@ -114,20 +121,14 @@ export default function Test() {
       {page === 0 && (
         <div className="bg-mist">
           <div className="mx-auto max-w-3xl px-5 py-10">
-            <h1 className="font-display font-extrabold text-3xl sm:text-4xl text-indigo">শুরু করার আগে</h1>
+            <h1 className="font-display font-extrabold text-3xl sm:text-4xl text-indigo">{t('test.intro.title')}</h1>
             <ul className="mt-5 grid sm:grid-cols-3 gap-5 text-ink-soft">
-              <li>
-                <b className="block font-display text-ink text-lg">সৎ থাকুন</b>
-                আপনি যেমন হতে চান নয়, আপনি যেমন আছেন — সেভাবে উত্তর দিন।
-              </li>
-              <li>
-                <b className="block font-display text-ink text-lg">মাঝামাঝি কম বাছুন</b>
-                নিরপেক্ষ উত্তর যত কম দেবেন, ফলাফল তত স্পষ্ট হবে।
-              </li>
-              <li>
-                <b className="block font-display text-ink text-lg">বেশি ভাববেন না</b>
-                প্রথমে মনে যা আসে, সেটাই সাধারণত সবচেয়ে সঠিক।
-              </li>
+              {[1, 2, 3].map((i) => (
+                <li key={i}>
+                  <b className="block font-display text-ink text-lg">{t(`test.tip${i}.title`)}</b>
+                  {t(`test.tip${i}.text`)}
+                </li>
+              ))}
             </ul>
           </div>
         </div>
@@ -136,7 +137,7 @@ export default function Test() {
       {!onInfo ? (
         <div className="mx-auto max-w-3xl px-5 pb-16">
           <p className="pt-8 text-center text-ink-soft font-display">
-            ধাপ {bn(page + 1)} / {bn(PAGES)}
+            {t('test.step', { n: bn(page + 1), total: bn(PAGES) })}
           </p>
           {pageQs.map((q, idx) => {
             const answered = answers[q.id] !== undefined
@@ -153,8 +154,8 @@ export default function Test() {
                 <p className="text-center font-display font-semibold text-xl sm:text-[1.55rem] leading-snug max-w-[34ch] mx-auto mb-7">{q.text}</p>
                 <Scale qid={q.id} value={answers[q.id]} onPick={(v) => pick(q.id, v, idx)} />
                 <div className="flex sm:hidden justify-between mt-3 px-1 text-sm font-display font-bold">
-                  <span className="text-agree">একমত</span>
-                  <span className="text-disagree">দ্বিমত</span>
+                  <span className="text-agree">{t('test.agree')}</span>
+                  <span className="text-disagree">{t('test.disagree')}</span>
                 </div>
               </div>
             )
@@ -162,26 +163,26 @@ export default function Test() {
 
           <div className="mt-6 flex justify-between gap-4">
             <button className="btn btn-ghost" onClick={() => setPage((p) => Math.max(0, p - 1))} disabled={page === 0}>
-              আগের ধাপ
+              {t('test.prev')}
             </button>
             <button className="btn btn-primary" onClick={goNext} aria-disabled={!pageDone}>
-              {page === PAGES - 1 ? 'শেষ ধাপে যান' : 'পরের ধাপ'}
+              {page === PAGES - 1 ? t('test.last') : t('test.next')}
             </button>
           </div>
-          {!pageDone && <p className="mt-3 text-right text-sm text-ink-soft">এগোতে এই ধাপের সবগুলো বাক্যের উত্তর দিন।</p>}
+          {!pageDone && <p className="mt-3 text-right text-sm text-ink-soft">{t('test.required')}</p>}
         </div>
       ) : (
         <form onSubmit={submit} className="mx-auto max-w-xl px-5 py-14">
-          <h1 className="font-display font-extrabold text-3xl text-indigo">আর একটু বাকি</h1>
-          <p className="mt-2 text-ink-soft">নিচের তথ্যগুলো ঐচ্ছিক। নাম দিলে রিপোর্টে আপনার নাম থাকবে।</p>
+          <h1 className="font-display font-extrabold text-3xl text-indigo">{t('test.info.title')}</h1>
+          <p className="mt-2 text-ink-soft">{t('test.info.sub')}</p>
 
           <label className="block mt-8">
-            <span className="font-display font-semibold">আপনার নাম</span>
-            <input className="field mt-1.5" value={info.name} maxLength={60} onChange={(e) => setInfo({ ...info, name: e.target.value })} placeholder="যেমন: তানভীর" />
+            <span className="font-display font-semibold">{t('test.info.name')}</span>
+            <input className="field mt-1.5" value={info.name} maxLength={60} onChange={(e) => setInfo({ ...info, name: e.target.value })} placeholder={t('test.info.namePh')} />
           </label>
 
           <fieldset className="mt-6">
-            <legend className="font-display font-semibold">লিঙ্গ</legend>
+            <legend className="font-display font-semibold">{t('test.info.gender')}</legend>
             <div className="mt-2 flex flex-wrap gap-2">
               {[
                 ['female', 'নারী'],
@@ -203,7 +204,7 @@ export default function Test() {
           </fieldset>
 
           <fieldset className="mt-6">
-            <legend className="font-display font-semibold">বয়স</legend>
+            <legend className="font-display font-semibold">{t('test.info.age')}</legend>
             <div className="mt-2 flex flex-wrap gap-2">
               {[
                 ['<18', '১৮-র কম'],
@@ -226,18 +227,18 @@ export default function Test() {
           </fieldset>
 
           <label className="block mt-6">
-            <span className="font-display font-semibold">ইমেইল</span>
-            <input type="email" className="field mt-1.5" value={info.email} onChange={(e) => setInfo({ ...info, email: e.target.value })} placeholder="ফলাফলের লিংক হারালে খুঁজে পেতে সাহায্য করবে" />
+            <span className="font-display font-semibold">{t('test.info.email')}</span>
+            <input type="email" className="field mt-1.5" value={info.email} onChange={(e) => setInfo({ ...info, email: e.target.value })} placeholder={t('test.info.emailPh')} />
           </label>
 
           {error && <p className="mt-5 rounded-xl bg-red-50 text-red-700 px-4 py-3">{error}</p>}
 
           <div className="mt-8 flex justify-between gap-4">
             <button type="button" className="btn btn-ghost" onClick={() => setPage(PAGES - 1)}>
-              আগের ধাপ
+              {t('test.prev')}
             </button>
             <button className="btn btn-primary text-lg !px-8" disabled={submitting || answeredCount < QUESTIONS.length}>
-              {submitting ? 'ফলাফল তৈরি হচ্ছে…' : 'ফলাফল দেখুন'}
+              {submitting ? t('test.submitting') : t('test.submit')}
             </button>
           </div>
         </form>
