@@ -117,3 +117,4 @@ functions/_lib/    DB schema, auth, bKash client, premium report content
 ```
 
 To rename the brand, edit `shared/site.ts`, the `<title>` in `index.html`, and `public/favicon.svg`.
+new update
