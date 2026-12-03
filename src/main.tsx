@@ -13,6 +13,8 @@ import TypeDetail from './pages/TypeDetail'
 import Theory from './pages/Theory'
 import MyResults from './pages/MyResults'
 import NotFound from './pages/NotFound'
+import MiniTest from './pages/MiniTest'
+import Guide from './pages/Guide'
 
 const Admin = lazy(() => import('./admin/Admin'))
 
@@ -33,6 +35,8 @@ createRoot(document.getElementById('root')!).render(
           <Route index element={<Home />} />
           <Route path="test" element={<Test />} />
           <Route path="result/:id" element={<Result />} />
+          <Route path="result/:id/test/:testId" element={<MiniTest />} />
+          <Route path="result/:id/guide" element={<Guide />} />
           <Route path="unlock/:id" element={<Unlock />} />
           <Route path="types" element={<Types />} />
           <Route path="types/:code" element={<TypeDetail />} />

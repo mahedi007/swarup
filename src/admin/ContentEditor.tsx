@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { COPY_DEFAULTS, COPY_SECTIONS } from '../../shared/copy'
 import { DIMENSIONS } from '../../shared/dimensions'
+import { FAMOUS, type FamousPerson } from '../../shared/famous'
 import { deepMerge, isPlainObject } from '../../shared/merge'
 import { QUESTIONS } from '../../shared/questions'
 import { bn, SITE } from '../../shared/site'
@@ -156,6 +157,7 @@ const TABS = [
   ['premium', 'পূর্ণ রিপোর্ট'],
   ['questions', 'প্রশ্নাবলি'],
   ['model', 'মাত্রা, দল ও কৌশল'],
+  ['famous', 'বিখ্যাত ব্যক্তিত্ব'],
 ] as const
 type Tab = (typeof TABS)[number][0]
 
@@ -347,7 +349,7 @@ function TypePicker({ code, setCode }: { code: string; setCode: (c: string) => v
           onClick={() => setCode(t.code)}
           className={`rounded-xl border-2 p-1.5 flex flex-col items-center ${code === t.code ? 'border-indigo bg-white' : 'border-transparent bg-white/60'}`}
         >
-          <Character code={t.code} size={44} />
+          <Character code={t.code} size={44} bust bg />
           <span className="text-xs font-display font-bold">{t.code}</span>
         </button>
       ))}
@@ -481,6 +483,56 @@ function ModelTab({ values, reload }: { values: Values; reload: () => Promise<vo
   )
 }
 
+function FamousTab({ values, reload }: { values: Values; reload: () => Promise<void> }) {
+  const all = useMemo(() => ({ ...FAMOUS, ...((values.famous as Record<string, FamousPerson[]>) || {}) }), [values])
+  const [code, setCode] = useState('INTJ')
+  const [list, setList] = useState<FamousPerson[]>(all[code] ?? [])
+  useEffect(() => {
+    setList(all[code] ?? [])
+  }, [all, code])
+  const { save, msg, busy } = useSaver(reload)
+  const set = (i: number, k: keyof FamousPerson, v: string) => setList(list.map((p, j) => (j === i ? { ...p, [k]: v } : p)))
+  return (
+    <div className="max-w-3xl">
+      <TypePicker code={code} setCode={setCode} />
+      <p className="mt-6 text-sm text-ink-soft">
+        প্রতিটি ধরনের পাতার নিচে এঁদের দেখানো হয়। ছবি দিতে চাইলে ছবির পূর্ণ লিংক (https://…) দিন — যেমন উইকিমিডিয়া কমন্সের মুক্ত লাইসেন্সের ছবি। ছবি না দিলে একটি নকশা করা অবতার দেখাবে।
+      </p>
+      <div className="mt-4 space-y-3">
+        {list.map((p, i) => (
+          <div key={i} className="bg-white rounded-2xl border border-line p-4 grid sm:grid-cols-[1fr_1fr_auto] gap-3 items-end">
+            <TextField label="নাম" value={p.name} onChange={(v) => set(i, 'name', v)} />
+            <TextField label="পরিচয়" value={p.role} onChange={(v) => set(i, 'role', v)} />
+            <button className="text-sm text-red-700 mb-2" onClick={() => setList(list.filter((_, j) => j !== i))}>
+              মুছুন
+            </button>
+            <div className="sm:col-span-3">
+              <TextField label="ছবির লিংক (ঐচ্ছিক)" value={p.image ?? ''} onChange={(v) => set(i, 'image', v)} />
+            </div>
+          </div>
+        ))}
+      </div>
+      <button className="mt-3 font-bold text-indigo" onClick={() => setList([...list, { name: '', role: '', image: '' }])}>
+        + আরেকজন যোগ করুন
+      </button>
+      <SaveBar
+        msg={msg}
+        busy={busy}
+        onSave={() => {
+          const cleaned = list.filter((p) => p.name.trim()).map((p) => ({ name: p.name.trim(), role: p.role.trim(), image: /^https:\/\//.test((p.image ?? '').trim()) ? p.image!.trim() : '' }))
+          const base = (values.famous as Record<string, FamousPerson[]>) || {}
+          save('famous', { ...base, [code]: cleaned })
+        }}
+        onReset={() => {
+          const base = { ...((values.famous as Record<string, FamousPerson[]>) || {}) }
+          delete base[code]
+          save('famous', Object.keys(base).length ? base : null)
+        }}
+      />
+    </div>
+  )
+}
+
 export default function ContentEditor() {
   const [tab, setTab] = useState<Tab>('brand')
   const [data, setData] = useState<Loaded | null>(null)
@@ -514,6 +566,7 @@ export default function ContentEditor() {
       {tab === 'premium' && <PremiumTab data={data} reload={reload} />}
       {tab === 'questions' && <QuestionsTab values={data.values} reload={reload} />}
       {tab === 'model' && <ModelTab values={data.values} reload={reload} />}
+      {tab === 'famous' && <FamousTab values={data.values} reload={reload} />}
     </div>
   )
 }

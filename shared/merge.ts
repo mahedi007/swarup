@@ -23,4 +23,4 @@ export function fill(text: string, vars?: Record<string, string | number>): stri
   return text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
 }
 
-export const CONTENT_KEY = /^(site|copy|questions|groups|dimensions|strategies|traittext|(type|premium):[A-Z]{4})$/
+export const CONTENT_KEY = /^(site|copy|questions|groups|dimensions|strategies|traittext|famous|(type|premium):[A-Z]{4})$/

@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import type { ResultPayload } from '../../shared/report'
 import { Character } from '../components/Character'
-import { useChapters } from '../components/PremiumReport'
 import { UnlockPanel } from '../components/UnlockPanel'
 import { api } from '../lib/api'
 import { useContent } from '../lib/content'
@@ -11,7 +10,6 @@ import { usePageTitle } from '../lib/usePageTitle'
 export default function Unlock() {
   const { t, typeBy } = useContent()
   usePageTitle(t('unlock.title'))
-  const chapters = useChapters()
   const { id = '' } = useParams()
   const nav = useNavigate()
   const [result, setResult] = useState<ResultPayload | null>(null)
@@ -46,20 +44,23 @@ export default function Unlock() {
             ফলাফলে ফিরে যান
           </Link>
           <div className="mt-6 flex items-center gap-4">
-            <Character code={result.code} size={96} />
+            <Character code={result.code} size={80} bust bg />
             <div>
               <p className="font-display font-extrabold text-3xl text-indigo leading-tight">{type.name}</p>
               <p className="text-ink-soft">{result.code}</p>
             </div>
           </div>
           <p className="mt-8 font-display font-bold text-lg">{t('unlock.includes')}</p>
-          <ul className="mt-3 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 gap-x-6 gap-y-2">
-            {chapters.map((c) => (
-              <li key={c.id} className="flex gap-2.5 items-center">
-                <span className="w-1.5 h-1.5 rounded-full bg-agree" />
-                {c.title}
-              </li>
-            ))}
+          <ul className="mt-3 space-y-2">
+            {t('unlock.items')
+              .split('\n')
+              .filter(Boolean)
+              .map((x) => (
+                <li key={x} className="flex gap-2.5 items-start">
+                  <span className="mt-[0.65em] w-1.5 h-1.5 rounded-full bg-agree shrink-0" />
+                  {x}
+                </li>
+              ))}
           </ul>
           <p className="mt-8 text-sm text-ink-soft">{t('unlock.forever')}</p>
         </div>

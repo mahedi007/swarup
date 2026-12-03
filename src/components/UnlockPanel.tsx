@@ -83,6 +83,21 @@ export function UnlockPanel({ resultId, onSubmitted }: { resultId: string; onSub
         <p className="font-display font-extrabold text-4xl text-indigo">{price}</p>
       </div>
 
+      <ul className="mt-4 rounded-2xl bg-mist p-4 space-y-1.5 text-sm">
+        {t('unlock.items')
+          .split('\n')
+          .filter(Boolean)
+          .map((x) => (
+            <li key={x} className="flex gap-2">
+              <svg className="mt-1 shrink-0" width="14" height="14" viewBox="0 0 20 20" aria-hidden>
+                <circle cx="10" cy="10" r="9" fill="#2FA37A" />
+                <path d="M6 10.2l2.6 2.6 5-5.2" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" />
+              </svg>
+              {x}
+            </li>
+          ))}
+      </ul>
+
       {settings.bkashApi && (
         <div className="mt-6">
           <button className="btn w-full text-white text-lg" style={{ background: META.bkash.color }} onClick={payWithApi} disabled={busy}>

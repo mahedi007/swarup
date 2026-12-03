@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { COPY_DEFAULTS } from '../../shared/copy'
 import { DIMENSIONS, type Dimension, type DimKey } from '../../shared/dimensions'
+import { FAMOUS, type FamousPerson } from '../../shared/famous'
 import { deepMerge, fill } from '../../shared/merge'
 import { QUESTIONS, type Question } from '../../shared/questions'
 import { SITE } from '../../shared/site'
@@ -23,6 +24,7 @@ export interface Overrides {
   groups?: Record<string, Partial<Group>>
   dimensions?: Record<string, Partial<Dimension>>
   strategies?: Record<string, Partial<Strategy>>
+  famous?: Record<string, FamousPerson[]>
 }
 
 export interface ContentApi {
@@ -36,6 +38,7 @@ export interface ContentApi {
   dimBy: Record<DimKey, Dimension>
   strategies: Record<string, Strategy>
   questions: Question[]
+  famous: Record<string, FamousPerson[]>
   refresh: () => Promise<void>
 }
 
@@ -73,6 +76,7 @@ export function buildContent(o: Overrides, refresh: () => Promise<void>): Conten
     dimBy: Object.fromEntries(dims.map((d) => [d.key, d])) as Record<DimKey, Dimension>,
     strategies,
     questions,
+    famous: { ...FAMOUS, ...(o.famous || {}) },
     refresh,
   }
 }

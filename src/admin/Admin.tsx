@@ -477,11 +477,13 @@ function SettingsPage() {
   const [s, setS] = useState<Record<string, string> | null>(null)
   const [apiReady, setApiReady] = useState(false)
   const [mode, setMode] = useState('sandbox')
+  const [mentorProvider, setMentorProvider] = useState<string | null>(null)
   const [msg, setMsg] = useState('')
 
   useEffect(() => {
-    call((t) => api.get<{ settings: Record<string, string>; bkashApiConfigured: boolean; bkashMode: string }>('/api/admin/settings', t))
+    call((t) => api.get<{ settings: Record<string, string>; bkashApiConfigured: boolean; bkashMode: string; mentorProvider: string | null }>('/api/admin/settings', t))
       .then((r) => {
+        setMentorProvider(r.mentorProvider)
         setS(r.settings)
         setApiReady(r.bkashApiConfigured)
         setMode(r.bkashMode)
@@ -557,6 +559,26 @@ function SettingsPage() {
             onChange={(e) => set('bkash_api_enabled', e.target.checked ? '1' : '0')}
           />
           স্বয়ংক্রিয় বিকাশ পেমেন্ট চালু
+        </label>
+      </section>
+
+      <section className="bg-white rounded-2xl border border-line p-6">
+        <p className="font-display font-bold text-xl">AI পরামর্শক</p>
+        <p className="mt-1 text-sm text-ink-soft">
+          {mentorProvider === 'gemini'
+            ? 'Google Gemini সংযুক্ত আছে।'
+            : mentorProvider === 'workers'
+              ? 'Cloudflare Workers AI সংযুক্ত আছে।'
+              : 'কোনো AI সংযুক্ত নেই। Cloudflare-এর Variables-এ GEMINI_API_KEY যোগ করুন (aistudio.google.com থেকে বিনামূল্যে পাওয়া যায়), অথবা Bindings-এ "AI" নামে Workers AI যুক্ত করুন।'}
+        </p>
+        <label className="mt-3 flex items-center gap-2 font-display font-semibold">
+          <input type="checkbox" className="w-5 h-5 accent-indigo" checked={s.mentor_enabled === '1'} onChange={(e) => set('mentor_enabled', e.target.checked ? '1' : '0')} />
+          AI পরামর্শক চালু
+        </label>
+        <label className="mt-3 flex items-center gap-3">
+          <span className="text-sm text-ink-soft">প্রতিটি ব্যবহারকারী দিনে সর্বোচ্চ</span>
+          <input type="number" min={1} max={200} className="field !w-24 !py-2" value={s.mentor_daily_limit} onChange={(e) => set('mentor_daily_limit', e.target.value)} />
+          <span className="text-sm text-ink-soft">টি প্রশ্ন</span>
         </label>
       </section>
 

@@ -155,9 +155,9 @@ function PropIcon({ prop, color }: { prop: Prop; color: string }) {
 
 /**
  * Flat-vector character for a personality type.
- * bg: draws the soft group-coloured circle behind the figure.
+ * bg: soft group-coloured circle behind the figure. bust: head-and-shoulders crop for small spots.
  */
-export function Character({ code, size = 200, bg = true, className = '' }: { code: string; size?: number; bg?: boolean; className?: string }) {
+export function Character({ code, size = 200, bg = false, bust = false, className = '' }: { code: string; size?: number; bg?: boolean; bust?: boolean; className?: string }) {
   const { typeBy, groups } = useContent()
   const t = typeBy[code.slice(0, 4)]
   const g = groups[t?.group ?? 'thinker']
@@ -165,7 +165,6 @@ export function Character({ code, size = 200, bg = true, className = '' }: { cod
   const skin = SKIN[L.skin]
   const shade = SKIN_SHADE[L.skin]
   const hairC = L.hairColor ?? '#221a18'
-  const uid = code.slice(0, 4)
 
   const backHair = () => {
     switch (L.hair) {
@@ -249,45 +248,6 @@ export function Character({ code, size = 200, bg = true, className = '' }: { cod
     }
   }
 
-  const outfit = () => {
-    const body = <path d="M26 204 C28 162 58 142 100 142 C142 142 172 162 174 204 Z" fill={g.color} />
-    switch (L.outfit) {
-      case 'blazer':
-        return (
-          <g>
-            {body}
-            <path d="M84 144 L100 178 L116 144 Z" fill="#fff" />
-            <path d="M80 144 L100 182 L88 204 L66 204 C70 180 74 160 80 144Z M120 144 L100 182 L112 204 L134 204 C130 180 126 160 120 144Z" fill={g.deep} />
-          </g>
-        )
-      case 'tie':
-        return (
-          <g>
-            {body}
-            <path d="M84 143 L100 170 L116 143 Z" fill="#fff" />
-            <path d="M96 150 L104 150 L107 186 L100 194 L93 186 Z" fill={g.deep} />
-            <path d="M96 150 L100 145 L104 150 Z" fill={g.deep} />
-          </g>
-        )
-      case 'kurta':
-        return (
-          <g>
-            {body}
-            <path d="M100 144 V192" stroke={g.deep} strokeWidth="3" />
-            <path d="M86 144 C90 152 110 152 114 144" fill="none" stroke={g.deep} strokeWidth="3" />
-            <path d="M88 156 C94 160 106 160 112 156" fill="none" stroke="#fff" strokeWidth="2" strokeDasharray="3.5 3" strokeLinecap="round" />
-          </g>
-        )
-      default:
-        return (
-          <g>
-            {body}
-            <path d="M84 143 C88 156 112 156 116 143" fill={skin} />
-          </g>
-        )
-    }
-  }
-
   const face = () => {
     const mouth = {
       calm: <path d="M93 118 Q100 122 107 118" fill="none" stroke={INK} strokeWidth="2.4" strokeLinecap="round" />,
@@ -332,20 +292,70 @@ export function Character({ code, size = 200, bg = true, className = '' }: { cod
     )
   }
 
+  const longTop = L.outfit === 'kurta'
+  const sleeve = L.outfit === 'blazer' ? g.deep : g.color
+  const pants = longTop ? '#E7E1D6' : '#3B4054'
+  const headT = 'translate(100 64) scale(0.82) translate(-100 -98)'
+
+  const torso = () => {
+    const shape = longTop
+      ? 'M60 122 C60 108 76 101 100 101 C124 101 140 108 140 122 L147 232 C147 237 143 240 138 240 L62 240 C57 240 53 237 53 232 Z'
+      : 'M60 122 C60 108 76 101 100 101 C124 101 140 108 140 122 L138 196 C138 201 134 204 129 204 L71 204 C66 204 62 201 62 196 Z'
+    return (
+      <g>
+        <path d={shape} fill={g.color} />
+        {L.outfit === 'tee' && <path d="M88 102 C92 113 108 113 112 102 Z" fill={skin} />}
+        {L.outfit === 'tie' && (
+          <g>
+            <path d="M88 101 L100 121 L112 101 Z" fill="#fff" />
+            <path d="M97 108 L103 108 L106 152 L100 160 L94 152 Z" fill={g.deep} />
+          </g>
+        )}
+        {L.outfit === 'blazer' && (
+          <g>
+            <path d="M86 101 L100 142 L114 101 Z" fill="#fff" />
+            <path d="M80 103 L100 146 L95 204 L71 204 C66 204 62 201 62 196 L61 140 C62 124 70 110 80 103 Z" fill={g.deep} />
+            <path d="M120 103 L100 146 L105 204 L129 204 C134 204 138 201 138 196 L139 140 C138 124 130 110 120 103 Z" fill={g.deep} />
+            <circle cx="100" cy="168" r="2.6" fill="#fff" opacity="0.8" />
+            <circle cx="100" cy="184" r="2.6" fill="#fff" opacity="0.8" />
+          </g>
+        )}
+        {longTop && (
+          <g>
+            <path d="M86 103 C90 112 110 112 114 103" fill="none" stroke={g.deep} strokeWidth="3" />
+            <path d="M100 108 V150" stroke={g.deep} strokeWidth="3" strokeLinecap="round" />
+            <path d="M62 226 H138" stroke="#fff" strokeWidth="2.2" strokeDasharray="5 4" strokeLinecap="round" opacity="0.85" />
+          </g>
+        )}
+      </g>
+    )
+  }
+
+  const W = bust ? 156 : 200
+  const H = bust ? 156 : 300
+  const vb = bust ? '22 6 156 156' : '0 0 200 300'
+
   return (
-    <svg viewBox="0 0 200 200" width={size} height={size} className={className} role="img" aria-label={t ? `${t.name} চরিত্র` : code}>
-      <defs>
-        <clipPath id={`clip-${uid}`}>
-          <circle cx="100" cy="100" r="98" />
-        </clipPath>
-      </defs>
-      {bg && <circle cx="100" cy="100" r="98" fill={g.soft} />}
-      <g clipPath={bg ? `url(#clip-${uid})` : undefined}>
-        {bg && <circle cx="100" cy="100" r="78" fill="none" stroke={g.color} strokeOpacity="0.35" strokeWidth="2" strokeDasharray="5 5" />}
+    <svg viewBox={vb} width={size} height={(size * H) / W} className={className} role="img" aria-label={t ? `${t.name} চরিত্র` : code}>
+      {bg && <circle cx="100" cy={bust ? 84 : 150} r={bust ? 76 : 98} fill={g.soft} />}
+      {!bust && <ellipse cx="100" cy="286" rx="52" ry="7" fill="#1d2045" opacity="0.08" />}
+      {/* legs */}
+      <g stroke={pants} strokeWidth="20" strokeLinecap="round">
+        <path d="M86 200 L84 274" />
+        <path d="M114 200 L116 274" />
+      </g>
+      <ellipse cx="81" cy="281" rx="14" ry="7" fill="#2A2233" />
+      <ellipse cx="119" cy="281" rx="14" ry="7" fill="#2A2233" />
+      {torso()}
+      {/* arms */}
+      <path d="M67 116 C55 140 51 166 54 190" fill="none" stroke={sleeve} strokeWidth="17" strokeLinecap="round" />
+      <circle cx="54" cy="195" r="8.5" fill={skin} />
+      <path d="M133 116 C149 134 153 152 146 168" fill="none" stroke={sleeve} strokeWidth="17" strokeLinecap="round" />
+      <circle cx="144" cy="172" r="8.5" fill={skin} />
+      {/* head */}
+      <g transform={headT}>
         {L.hair !== 'long' && L.hair !== 'braid' && L.hair !== 'hijab' && backHair()}
-        {outfit()}
-        {(L.hair === 'long' || L.hair === 'braid') && backHair()}
-        {L.hair === 'hijab' && backHair()}
+        {(L.hair === 'long' || L.hair === 'braid' || L.hair === 'hijab') && backHair()}
         <path d="M88 118 H112 V146 C112 152 88 152 88 146 Z" fill={shade} />
         {L.hair !== 'hijab' && (
           <>
@@ -365,10 +375,13 @@ export function Character({ code, size = 200, bg = true, className = '' }: { cod
           </g>
         )}
       </g>
-      <g transform="translate(160 160)">
-        <circle r="24" fill="#fff" stroke={g.color} strokeWidth="3" />
-        <PropIcon prop={L.prop} color={g.deep} />
-      </g>
+      {/* prop held in the right hand */}
+      {!bust && <g transform="translate(160 150)">
+        <circle r="18" fill="#fff" stroke={g.color} strokeWidth="2.5" />
+        <g transform="scale(0.78)">
+          <PropIcon prop={L.prop} color={g.deep} />
+        </g>
+      </g>}
     </svg>
   )
 }

@@ -31,7 +31,7 @@ export default function MyResults() {
             return (
               <li key={r.id}>
                 <Link to={`/result/${r.id}`} className="flex items-center gap-4 rounded-2xl border border-line p-4 hover:border-indigo">
-                  <Character code={r.code} size={64} />
+                  <Character code={r.code} size={64} bust bg />
                   <span className="flex-1">
                     <span className="block font-display font-bold text-xl">{ty?.name}</span>
                     <span className="text-ink-soft">

@@ -10,8 +10,19 @@ export interface ReportTrait {
   text: string
 }
 
+export interface ReportExtraTrait {
+  key: string
+  name: string
+  about: string
+  score: number
+  typeAvg: number
+  band: 'low' | 'mid' | 'high'
+  text: string
+}
+
 export interface PremiumReport {
   inner: string
+  extraTraits: ReportExtraTrait[]
   traits: ReportTrait[]
   strategy: { name: string; letters: string; about: string }
   strengths: { title: string; text: string; use: string }[]

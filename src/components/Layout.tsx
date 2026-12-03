@@ -18,7 +18,7 @@ export function Logo({ light = false }: { light?: boolean }) {
     <Link to="/" className="flex items-center gap-2.5" aria-label={`${site.name} — প্রথম পাতা`}>
       {logoUrl ? <img src={logoUrl} alt="" className="h-10 w-auto max-w-[180px] object-contain" /> : <DefaultMark />}
       {site.showName && (
-        <span className={`font-display text-[1.6rem] font-extrabold leading-none pt-1 ${light ? 'text-white' : 'text-indigo'}`}>{site.name}</span>
+        <span className={`text-[1.45rem] font-extrabold leading-none ${light ? 'text-white' : 'text-indigo'}`}>{site.name}</span>
       )}
     </Link>
   )
@@ -48,7 +48,7 @@ export function Header() {
               key={n.to}
               to={n.to}
               className={({ isActive }) =>
-                `px-3.5 py-2 rounded-full font-display font-semibold text-[1.02rem] ${isActive ? 'bg-mist text-indigo' : 'text-ink-soft hover:text-indigo'}`
+                `px-3.5 py-2 rounded-full font-semibold text-[0.97rem] ${isActive ? 'text-indigo' : 'text-ink-soft hover:text-indigo'}`
               }
             >
               {n.label}
@@ -84,61 +84,71 @@ export function Footer() {
   const { t, site } = useContent()
   const contact = t('footer.contact')
   return (
-    <footer className="bg-indigo text-white/80">
-      <div className="mx-auto max-w-6xl px-5 py-14 grid gap-10 md:grid-cols-[1.4fr_1fr_1fr]">
+    <footer className="bg-mist border-t border-line text-ink-soft">
+      <div className="mx-auto max-w-6xl px-5 py-14 grid gap-10 md:grid-cols-[1.5fr_1fr_1fr]">
         <div>
-          <p className="font-display text-3xl font-extrabold text-white">{site.name}</p>
-          <p className="mt-2 max-w-sm">
+          <Logo />
+          <p className="mt-4 max-w-sm">
             {site.tagline}। {t('footer.about')}
           </p>
-          {contact && <Rich text={contact} className="mt-3 text-white/90" />}
-          <div className="stitch text-turmeric/70 mt-6 w-40" />
+          {contact && <Rich text={contact} className="mt-3 text-ink" />}
         </div>
         <div>
-          <p className="font-display font-bold text-white text-lg mb-3">{t('footer.col1')}</p>
+          <p className="font-bold text-ink mb-3">{t('footer.col1')}</p>
           <ul className="space-y-2">
             <li>
-              <Link className="hover:text-white" to="/test">
+              <Link className="hover:text-indigo" to="/test">
                 {t('nav.cta')}
               </Link>
             </li>
             <li>
-              <Link className="hover:text-white" to="/types">
+              <Link className="hover:text-indigo" to="/types">
                 {t('nav.types')}
               </Link>
             </li>
             <li>
-              <Link className="hover:text-white" to="/theory">
+              <Link className="hover:text-indigo" to="/theory">
                 {t('nav.theory')}
               </Link>
             </li>
           </ul>
         </div>
         <div>
-          <p className="font-display font-bold text-white text-lg mb-3">{t('footer.col2')}</p>
+          <p className="font-bold text-ink mb-3">{t('footer.col2')}</p>
           <ul className="space-y-2">
             <li>
-              <Link className="hover:text-white" to="/me">
+              <Link className="hover:text-indigo" to="/me">
                 {t('nav.me')}
               </Link>
             </li>
             <li>
-              <Link className="hover:text-white" to="/theory#faq">
+              <Link className="hover:text-indigo" to="/theory#faq">
                 {t('theory.faq')}
               </Link>
             </li>
             <li>
-              <Link className="hover:text-white" to="/theory#disclaimer">
+              <Link className="hover:text-indigo" to="/theory#disclaimer">
                 {t('theory.disclaimer.title')}
               </Link>
             </li>
           </ul>
         </div>
       </div>
-      <div className="border-t border-white/10">
-        <p className="mx-auto max-w-6xl px-5 py-5 text-sm text-white/55">
-          © {new Date().getFullYear()} {site.name}। {t('footer.note')}
-        </p>
+      <div className="border-t border-line">
+        <div className="mx-auto max-w-6xl px-5 py-5 flex flex-col sm:flex-row gap-2 sm:items-center justify-between text-sm">
+          <p>
+            © {new Date().getFullYear()} {site.name}। {t('footer.note')}
+          </p>
+          <p className="whitespace-nowrap">
+            Developed by{' '}
+            <a href="https://mahedi.pages.dev" target="_blank" rel="noopener" className="font-bold text-indigo hover:underline">
+              Mahedi
+            </a>{' '}
+            <span role="img" aria-label="ভালোবাসা">
+              ❤️
+            </span>
+          </p>
+        </div>
       </div>
     </footer>
   )

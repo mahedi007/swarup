@@ -108,6 +108,8 @@ const ORDER: DimKey[] = ['mind', 'energy', 'nature', 'tactics', 'identity']
 
 // Interleave: round r takes statement r from each dimension, alternating poles,
 // so the test never shows two statements from the same scale back to back.
+export const QID: Record<string, number> = {}
+
 function build(): Question[] {
   const out: Question[] = []
   let id = 1
@@ -116,6 +118,7 @@ function build(): Question[] {
     for (let d = 0; d < ORDER.length; d++) {
       const dim = ORDER[d]
       const pole = ((r + d) % 2) as 0 | 1
+      QID[`${dim}.${pole}.${idx}`] = id
       out.push({ id: id++, text: BANK[dim][pole][idx], dim, pole })
     }
   }
