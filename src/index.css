@@ -236,3 +236,14 @@ h4 {
     break-inside: avoid-page;
   }
 }
+
+/* full-bleed band behind a result section, with a slanted top edge */
+.band {
+  position: absolute;
+  inset: 0 -100vmax;
+  z-index: -1;
+  clip-path: polygon(0 3.5rem, 100% 0, 100% 100%, 0 100%);
+}
+.band-flip {
+  clip-path: polygon(0 0, 100% 3.5rem, 100% 100%, 0 100%);
+}

@@ -304,6 +304,9 @@ export function Character({ code, size = 200, bg = false, bust = false, classNam
     return (
       <g>
         <path d={shape} fill={g.color} />
+        {/* facet shading on the far side */}
+        <polygon points={longTop ? '112,103 140,122 147,232 140,240 106,240 100,150' : '112,103 140,122 138,196 130,204 106,204 100,150'} fill="#000" opacity="0.1" />
+        <polygon points="74,108 88,102 96,128 70,160" fill="#fff" opacity="0.1" />
         {L.outfit === 'tee' && <path d="M88 102 C92 113 108 113 112 102 Z" fill={skin} />}
         {L.outfit === 'tie' && (
           <g>
@@ -364,6 +367,7 @@ export function Character({ code, size = 200, bg = false, bust = false, classNam
           </>
         )}
         <ellipse cx="100" cy="98" rx="34" ry="38" fill={skin} />
+        <path d="M112 62 C128 70 134 84 134 98 C134 118 124 132 108 136 C118 122 121 104 118 86 Z" fill={shade} opacity="0.45" />
         {frontHair()}
         {face()}
         {L.flower && (

@@ -18,7 +18,7 @@ type Json = unknown
 // ---------- generic editor for nested content objects ----------
 const LABELS: Record<string, string> = {
   name: 'নাম',
-  nameEn: 'ইংরেজি নাম',
+  nameEn: 'উপনাম (দ্বিতীয় লাইন)',
   tagline: 'ট্যাগলাইন',
   summary: 'সংক্ষিপ্ত বর্ণনা',
   overview: 'পরিচিতির অনুচ্ছেদ',
@@ -496,7 +496,7 @@ function FamousTab({ values, reload }: { values: Values; reload: () => Promise<v
     <div className="max-w-3xl">
       <TypePicker code={code} setCode={setCode} />
       <p className="mt-6 text-sm text-ink-soft">
-        প্রতিটি ধরনের পাতার নিচে এঁদের দেখানো হয়। ছবি দিতে চাইলে ছবির পূর্ণ লিংক (https://…) দিন — যেমন উইকিমিডিয়া কমন্সের মুক্ত লাইসেন্সের ছবি। ছবি না দিলে একটি নকশা করা অবতার দেখাবে।
+        প্রতিটি ধরনের পাতার নিচে এঁদের দেখানো হয়। ছবি দিতে চাইলে ছবির পূর্ণ লিংক (https://…) দিন — যেমন উইকিমিডিয়া কমন্সের মুক্ত লাইসেন্সের ছবি। ছবি না দিলে সাইটের নিজস্ব ধাঁচে আঁকা একটি অবয়ব দেখাবে। সবচেয়ে ভালো দেখায় স্বচ্ছ পটভূমির (PNG/SVG) ইলাস্ট্রেশন।
       </p>
       <div className="mt-4 space-y-3">
         {list.map((p, i) => (
@@ -506,20 +506,31 @@ function FamousTab({ values, reload }: { values: Values; reload: () => Promise<v
             <button className="text-sm text-red-700 mb-2" onClick={() => setList(list.filter((_, j) => j !== i))}>
               মুছুন
             </button>
-            <div className="sm:col-span-3">
-              <TextField label="ছবির লিংক (ঐচ্ছিক)" value={p.image ?? ''} onChange={(v) => set(i, 'image', v)} />
+            <label className="sm:col-span-3 block">
+              <span className="text-sm font-semibold text-ink-soft">কেন এই ধরন? (“কেন?” বোতামে দেখাবে)</span>
+              <textarea className="field mt-1 min-h-16" value={p.why ?? ''} onChange={(e) => set(i, 'why', e.target.value)} />
+            </label>
+            <label className="block">
+              <span className="text-sm font-semibold text-ink-soft">ছবি না থাকলে অবয়ব</span>
+              <select className="field mt-1" value={p.g ?? 'm'} onChange={(e) => set(i, 'g', e.target.value)}>
+                <option value="m">পুরুষ</option>
+                <option value="f">নারী</option>
+              </select>
+            </label>
+            <div className="sm:col-span-2">
+              <TextField label="ছবি বা ইলাস্ট্রেশনের লিংক (ঐচ্ছিক, https://…)" value={p.image ?? ''} onChange={(v) => set(i, 'image', v)} />
             </div>
           </div>
         ))}
       </div>
-      <button className="mt-3 font-bold text-indigo" onClick={() => setList([...list, { name: '', role: '', image: '' }])}>
+      <button className="mt-3 font-bold text-indigo" onClick={() => setList([...list, { name: '', role: '', why: '', g: 'm', image: '' }])}>
         + আরেকজন যোগ করুন
       </button>
       <SaveBar
         msg={msg}
         busy={busy}
         onSave={() => {
-          const cleaned = list.filter((p) => p.name.trim()).map((p) => ({ name: p.name.trim(), role: p.role.trim(), image: /^https:\/\//.test((p.image ?? '').trim()) ? p.image!.trim() : '' }))
+          const cleaned = list.filter((p) => p.name.trim()).map((p) => ({ name: p.name.trim(), role: p.role.trim(), why: (p.why ?? '').trim(), g: p.g === 'f' ? ('f' as const) : ('m' as const), image: /^https:\/\//.test((p.image ?? '').trim()) ? p.image!.trim() : '' }))
           const base = (values.famous as Record<string, FamousPerson[]>) || {}
           save('famous', { ...base, [code]: cleaned })
         }}

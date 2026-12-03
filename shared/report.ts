@@ -1,5 +1,6 @@
 // Shape of the premium report returned by the API (content itself stays server-side).
 import type { DimKey } from './dimensions'
+import type { Item } from './sections'
 
 export interface ReportTrait {
   key: DimKey
@@ -35,6 +36,18 @@ export interface PremiumReport {
   stress: { signs: string; recovery: string }
   growth: string[]
   matches: { natural: string[]; growth: string[] }
+  lists: PremiumLists
+}
+
+/** Locked list sections shown blurred to free users. */
+export interface PremiumLists {
+  careerIdeas: Item[]
+  careerAvoid: Item[]
+  workStyles: Item[]
+  energize: Item[]
+  drain: Item[]
+  superpowers: Item[]
+  pitfalls: Item[]
 }
 
 export interface ResultPayload {

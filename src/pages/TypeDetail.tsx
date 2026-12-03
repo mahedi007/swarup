@@ -1,67 +1,11 @@
-import { useRef } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import type { FamousPerson } from '../../shared/famous'
-import type { Group } from '../../shared/types'
 import { Character } from '../components/Character'
+import { Comments } from '../components/Comments'
+import { FamousSlider } from '../components/FamousSlider'
 import { Wave } from '../components/Wave'
 import { useContent } from '../lib/content'
 import { usePageTitle } from '../lib/usePageTitle'
 import NotFound from './NotFound'
-
-function Avatar({ person, g }: { person: FamousPerson; g: Group }) {
-  if (person.image) {
-    return <img src={person.image} alt={person.name} loading="lazy" className="w-full aspect-square object-cover rounded-2xl bg-white" />
-  }
-  const initial = Array.from(person.name.trim())[0] ?? '?'
-  return (
-    <svg viewBox="0 0 120 120" className="w-full h-auto rounded-2xl" aria-hidden>
-      <rect width="120" height="120" fill="#fff" />
-      <circle cx="60" cy="46" r="22" fill={g.color} opacity="0.9" />
-      <path d="M18 120 C22 88 40 76 60 76 C80 76 98 88 102 120 Z" fill={g.color} opacity="0.9" />
-      <circle cx="60" cy="60" r="52" fill="none" stroke={g.deep} strokeWidth="2" strokeDasharray="5 5" opacity="0.35" />
-      <text x="60" y="54" textAnchor="middle" fontSize="22" fontWeight="800" fill="#fff" fontFamily="Noto Sans Bengali, sans-serif">
-        {initial}
-      </text>
-    </svg>
-  )
-}
-
-function FamousCarousel({ people, g, title, note }: { people: FamousPerson[]; g: Group; title: string; note: string }) {
-  const row = useRef<HTMLDivElement>(null)
-  const scroll = (dir: number) => row.current?.scrollBy({ left: dir * (row.current.clientWidth * 0.8), behavior: 'smooth' })
-  if (!people.length) return null
-  return (
-    <section id="famous" className="scroll-mt-32">
-      <div className="flex items-end justify-between gap-4">
-        <h2 className="font-extrabold text-3xl text-ink">{title}</h2>
-        <div className="flex gap-2">
-          <button onClick={() => scroll(-1)} className="w-10 h-10 rounded-full border-2 border-line grid place-items-center hover:border-indigo" aria-label="আগের">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
-              <path d="M15 6l-6 6 6 6" />
-            </svg>
-          </button>
-          <button onClick={() => scroll(1)} className="w-10 h-10 rounded-full border-2 border-line grid place-items-center hover:border-indigo" aria-label="পরের">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
-              <path d="M9 6l6 6-6 6" />
-            </svg>
-          </button>
-        </div>
-      </div>
-      <div ref={row} className="mt-6 flex gap-4 overflow-x-auto snap-x snap-mandatory no-scrollbar pb-2">
-        {people.map((p) => (
-          <figure key={p.name} className="snap-start shrink-0 w-[46%] sm:w-[30%] lg:w-[23%] rounded-3xl p-3" style={{ background: g.soft }}>
-            <Avatar person={p} g={g} />
-            <figcaption className="px-1 pt-3 pb-1">
-              <span className="block font-bold text-lg text-ink leading-snug">{p.name}</span>
-              <span className="text-sm text-ink-soft">{p.role}</span>
-            </figcaption>
-          </figure>
-        ))}
-      </div>
-      <p className="mt-3 text-sm text-ink-soft">{note}</p>
-    </section>
-  )
-}
 
 export default function TypeDetail() {
   const { code = '' } = useParams()
@@ -77,6 +21,7 @@ export default function TypeDetail() {
     ['sw', t('type.nav.sw')],
     ['career', t('type.nav.career')],
     ...(people.length ? [['famous', t('type.nav.famous')]] : []),
+    ['comments', t('type.nav.comments')],
   ]
 
   return (
@@ -162,8 +107,6 @@ export default function TypeDetail() {
           </div>
         </section>
 
-        <FamousCarousel people={people} g={g} title={t('type.famous.title', { type: type.name })} note={t('type.famous.note')} />
-
         <div className="rounded-3xl p-8 text-center" style={{ background: g.soft }}>
           <p className="font-extrabold text-2xl text-ink">{t('type.cta.title', { type: type.name })}</p>
           <p className="mt-2 text-ink-soft">{t('type.cta.text')}</p>
@@ -187,6 +130,8 @@ export default function TypeDetail() {
           </div>
         </section>
       </div>
+      <FamousSlider code={type.code} />
+      <Comments code={type.code} />
     </div>
   )
 }

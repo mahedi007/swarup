@@ -470,6 +470,165 @@ function ResultsPage() {
   )
 }
 
+// ---------------- comments ----------------
+interface CommentAdminRow {
+  id: string
+  type: string
+  result_id: string | null
+  name: string
+  body: string
+  rating: number
+  status: 'approved' | 'pending' | 'hidden'
+  reply: string | null
+  created_at: number
+}
+const C_STATUS: Record<string, { name: string; cls: string }> = {
+  approved: { name: 'প্রকাশিত', cls: 'bg-emerald-100 text-emerald-800' },
+  pending: { name: 'অপেক্ষমাণ', cls: 'bg-amber-100 text-amber-800' },
+  hidden: { name: 'লুকানো', cls: 'bg-slate-100 text-slate-600' },
+}
+
+function CommentsPage() {
+  usePageTitle('মন্তব্য — অ্যাডমিন')
+  const { call } = useAdmin()
+  const [status, setStatus] = useState('all')
+  const [type, setType] = useState('')
+  const [page, setPage] = useState(1)
+  const [data, setData] = useState<{ items: CommentAdminRow[]; total: number; pending: number } | null>(null)
+  const [replying, setReplying] = useState<string | null>(null)
+  const [reply, setReply] = useState('')
+
+  const load = useCallback(() => {
+    const qs = new URLSearchParams({ status, type, page: String(page - 1) })
+    call((t) => api.get<{ items: CommentAdminRow[]; total: number; pending: number }>(`/api/admin/comments?${qs}`, t)).then(setData).catch(() => {})
+  }, [call, status, type, page])
+  useEffect(() => {
+    load()
+  }, [load])
+
+  async function patch(c: CommentAdminRow, body: Record<string, unknown>) {
+    await call((t) => api.patch(`/api/admin/comments/${c.id}`, body, t))
+    load()
+  }
+  async function remove(c: CommentAdminRow) {
+    if (!confirm(`${c.name}-এর মন্তব্যটি মুছে ফেলবেন?`)) return
+    await call((t) => api.del(`/api/admin/comments/${c.id}`, t))
+    load()
+  }
+
+  return (
+    <div>
+      <div className="flex flex-wrap gap-3 items-center">
+        <div className="flex rounded-full bg-white border border-line p-1">
+          {[
+            ['all', 'সব'],
+            ['pending', `অপেক্ষমাণ${data?.pending ? ` (${bn(data.pending)})` : ''}`],
+            ['approved', 'প্রকাশিত'],
+            ['hidden', 'লুকানো'],
+          ].map(([k, l]) => (
+            <button
+              key={k}
+              onClick={() => {
+                setStatus(k)
+                setPage(1)
+              }}
+              className={`px-4 py-1.5 rounded-full font-display font-semibold ${status === k ? 'bg-indigo text-white' : 'text-ink-soft'}`}
+            >
+              {l}
+            </button>
+          ))}
+        </div>
+        <select
+          className="field !w-auto !py-2"
+          value={type}
+          onChange={(e) => {
+            setType(e.target.value)
+            setPage(1)
+          }}
+        >
+          <option value="">সব ধরন</option>
+          {Object.keys(TYPE_BY_CODE).map((c) => (
+            <option key={c} value={c}>
+              {c} — {TYPE_BY_CODE[c].name}
+            </option>
+          ))}
+        </select>
+        <span className="text-ink-soft text-sm">মোট {bn(data?.total ?? 0)}টি</span>
+      </div>
+      <div className="mt-4 space-y-3">
+        {data?.items.map((c) => (
+          <div key={c.id} className="bg-white rounded-2xl border border-line p-5">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <b className="font-display">{c.name}</b>
+              <span className="text-turmeric tracking-tight" aria-label={`${c.rating} তারা`}>
+                {'★'.repeat(c.rating)}
+                <span className="text-line">{'★'.repeat(5 - c.rating)}</span>
+              </span>
+              <a href={`/types/${c.type.toLowerCase()}#comments`} target="_blank" rel="noreferrer" className="text-sm text-indigo underline">
+                {c.type}
+              </a>
+              {c.result_id && <span className="text-xs rounded-full bg-mist px-2 py-0.5">পরীক্ষা দিয়েছেন</span>}
+              <span className={`text-xs rounded-full px-2 py-0.5 ${C_STATUS[c.status].cls}`}>{C_STATUS[c.status].name}</span>
+              <span className="text-sm text-ink-soft ml-auto">{fmtTime(c.created_at)}</span>
+            </div>
+            <p className="mt-2 whitespace-pre-line">{c.body}</p>
+            {c.reply && replying !== c.id && (
+              <p className="mt-3 rounded-xl bg-mist px-4 py-2 text-sm">
+                <b>আপনার উত্তর:</b> {c.reply}
+              </p>
+            )}
+            {replying === c.id && (
+              <div className="mt-3">
+                <textarea className="field min-h-20" value={reply} onChange={(e) => setReply(e.target.value)} placeholder="সবার জন্য দৃশ্যমান উত্তর লিখুন" />
+                <div className="mt-2 flex gap-2">
+                  <button
+                    className="btn btn-primary !py-2"
+                    onClick={async () => {
+                      await patch(c, { reply })
+                      setReplying(null)
+                    }}
+                  >
+                    উত্তর সংরক্ষণ
+                  </button>
+                  <button className="btn btn-ghost !py-2" onClick={() => setReplying(null)}>
+                    বাদ দিন
+                  </button>
+                </div>
+              </div>
+            )}
+            <div className="mt-3 flex flex-wrap gap-4 text-sm font-semibold">
+              {c.status !== 'approved' && (
+                <button className="text-emerald-700 underline" onClick={() => patch(c, { status: 'approved' })}>
+                  প্রকাশ করুন
+                </button>
+              )}
+              {c.status !== 'hidden' && (
+                <button className="text-ink-soft underline" onClick={() => patch(c, { status: 'hidden' })}>
+                  লুকান
+                </button>
+              )}
+              <button
+                className="text-indigo underline"
+                onClick={() => {
+                  setReplying(c.id)
+                  setReply(c.reply ?? '')
+                }}
+              >
+                {c.reply ? 'উত্তর বদলান' : 'উত্তর দিন'}
+              </button>
+              <button className="text-red-700 underline" onClick={() => remove(c)}>
+                মুছুন
+              </button>
+            </div>
+          </div>
+        ))}
+        {data?.items.length === 0 && <p className="bg-white rounded-2xl border border-line p-8 text-center text-ink-soft">কোনো মন্তব্য নেই।</p>}
+      </div>
+      <Pager page={page} hasMore={!!data && page * 30 < data.total} setPage={setPage} />
+    </div>
+  )
+}
+
 // ---------------- settings ----------------
 function SettingsPage() {
   usePageTitle('সেটিংস — অ্যাডমিন')
@@ -583,6 +742,19 @@ function SettingsPage() {
       </section>
 
       <section className="bg-white rounded-2xl border border-line p-6">
+        <p className="font-display font-bold text-xl">মন্তব্য ও রেটিং</p>
+        <label className="mt-3 flex items-center gap-2 font-display font-semibold">
+          <input type="checkbox" className="w-5 h-5 accent-indigo" checked={s.comments_enabled === '1'} onChange={(e) => set('comments_enabled', e.target.checked ? '1' : '0')} />
+          ধরনের পাতা আর ফলাফলে মন্তব্য চালু
+        </label>
+        <label className="mt-3 flex items-center gap-2 font-display font-semibold">
+          <input type="checkbox" className="w-5 h-5 accent-indigo" checked={s.comments_moderation === '1'} onChange={(e) => set('comments_moderation', e.target.checked ? '1' : '0')} />
+          প্রকাশের আগে অনুমোদন লাগবে
+        </label>
+        <p className="mt-2 text-sm text-ink-soft">চালু করলে নতুন মন্তব্য “মন্তব্য” পাতায় অপেক্ষমাণ থাকবে, আপনি অনুমোদন দিলে তবেই দেখা যাবে।</p>
+      </section>
+
+      <section className="bg-white rounded-2xl border border-line p-6">
         <p className="font-display font-bold text-xl">পেমেন্ট পাতার নোট</p>
         <textarea
           className="field mt-3 min-h-24"
@@ -662,11 +834,14 @@ export default function Admin() {
         <NavLink to="/admin/results" className={link}>
           ফলাফল
         </NavLink>
+        <NavLink to="/admin/comments" className={link}>
+          মন্তব্য
+        </NavLink>
         <NavLink to="/admin/content" className={link}>
           কনটেন্ট ও ব্র্যান্ড
         </NavLink>
         <NavLink to="/admin/settings" className={link}>
-          পেমেন্ট সেটিংস
+          সেটিংস
         </NavLink>
         <button
           className="md:mt-auto px-4 py-2.5 text-left text-white/60 hover:text-white font-display font-semibold whitespace-nowrap"
@@ -685,6 +860,7 @@ export default function Admin() {
           <Route path="payments" element={<PaymentsPage onChange={refreshPending} />} />
           <Route path="results" element={<ResultsPage />} />
           <Route path="settings" element={<SettingsPage />} />
+          <Route path="comments" element={<CommentsPage />} />
           <Route
             path="content"
             element={
