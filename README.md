@@ -148,3 +148,4 @@ functions/_lib/    DB schema, auth, bKash client, premium content, mini-tests, e
 ```
 
 To rename the brand, use Admin → কনটেন্ট ও ব্র্যান্ড (Content & brand). The defaults live in `shared/site.ts` and `shared/copy.ts`.
+Version: 1.2.3
