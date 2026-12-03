@@ -91,6 +91,19 @@ export async function ensureSchema(db: D1Database) {
     db.prepare(`CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS content (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER NOT NULL)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS tool_results (result_id TEXT NOT NULL, test_id TEXT NOT NULL, data TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (result_id, test_id))`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS comments (
+      id TEXT PRIMARY KEY,
+      type TEXT NOT NULL,
+      result_id TEXT,
+      name TEXT NOT NULL,
+      body TEXT NOT NULL,
+      rating INTEGER NOT NULL,
+      status TEXT NOT NULL DEFAULT 'approved',
+      reply TEXT,
+      ip_hash TEXT,
+      created_at INTEGER NOT NULL
+    )`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS idx_comments_type ON comments (type, status, created_at)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS mentor_usage (result_id TEXT NOT NULL, day INTEGER NOT NULL, count INTEGER NOT NULL, PRIMARY KEY (result_id, day))`),
   ])
   // columns added in later versions
@@ -118,6 +131,8 @@ export const DEFAULT_SETTINGS: Record<string, string> = {
   payment_note: '',
   mentor_enabled: '1',
   mentor_daily_limit: '20',
+  comments_enabled: '1',
+  comments_moderation: '0',
 }
 
 export async function getSettings(db: D1Database): Promise<Record<string, string>> {

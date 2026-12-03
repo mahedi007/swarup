@@ -9,6 +9,8 @@ import { IDEALISTS } from './idealists'
 import { GUARDIANS } from './guardians'
 import { DOERS } from './doers'
 import { TRAIT_TEXT } from './traits'
+import { POLE_LISTS } from './lists'
+import type { Item } from '../../../shared/sections'
 
 export const ALL_PREMIUM: Record<string, PremiumType> = { ...THINKERS, ...IDEALISTS, ...GUARDIANS, ...DOERS }
 
@@ -55,5 +57,29 @@ export function buildReport(type: string, identity: 'A' | 'T', traits: TraitScor
     stress: p.stress,
     growth: p.growth,
     matches: p.matches,
+    lists: buildLists(traits, p, free),
+  }
+}
+
+function buildLists(traits: TraitScore[], p: PremiumType, free: PType): PremiumReport['lists'] {
+  const order = [...traits].sort((a, b) => b.pct - a.pct)
+  const from = (k: 'workStyle' | 'energize' | 'drain' | 'superpower' | 'pitfall') =>
+    order.map((t) => POLE_LISTS[t.key]?.[t.winner]?.[k]).filter(Boolean) as Item[]
+  const why = (x: string): Item => {
+    const [t, ...rest] = x.split(/\s+[—–-]\s+/)
+    return { t: t.trim(), d: rest.join(' — ').trim() }
+  }
+  return {
+    careerIdeas: p.career.best.map(why),
+    careerAvoid: p.career.avoid.map(why),
+    workStyles: [{ t: 'সহকর্মী হিসেবে', d: p.workplace.colleague }, ...from('workStyle')],
+    energize: from('energize'),
+    drain: from('drain'),
+    superpowers: [
+      ...from('superpower'),
+      { t: 'বন্ধুত্বে', d: p.friendship.tips[0] ?? '' },
+      { t: 'পরিবারে', d: p.family.split(/(?<=[।.])\s/)[0] },
+    ].filter((x) => x.d),
+    pitfalls: [...free.weaknesses.slice(3).map((w, i) => ({ t: w.title, d: p.weaknessFix[i + 3] || w.text })), ...from('pitfall')],
   }
 }
