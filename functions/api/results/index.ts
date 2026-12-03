@@ -1,4 +1,5 @@
 import { clean, fail, json, newId, readJson, type Env } from '../../_lib/core'
+import { scoreExtraTraits } from '../../../shared/extraTraits'
 import { score, validateAnswers } from '../../../shared/scoring'
 
 const GENDERS = ['male', 'female', 'other', 'skip']
@@ -18,10 +19,10 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 
   const id = newId(10)
   await env.DB.prepare(
-    `INSERT INTO results (id, type, identity, code, traits, answers, name, email, gender, age, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO results (id, type, identity, code, traits, answers, extra, name, email, gender, age, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   )
-    .bind(id, r.type, r.identity, r.code, JSON.stringify(r.traits), JSON.stringify(answers), clean(body.name, 60), email, gender, age, Date.now())
+    .bind(id, r.type, r.identity, r.code, JSON.stringify(r.traits), JSON.stringify(answers), JSON.stringify(scoreExtraTraits(answers)), clean(body.name, 60), email, gender, age, Date.now())
     .run()
 
   return json({ id, code: r.code })

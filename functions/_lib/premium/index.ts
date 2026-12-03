@@ -1,6 +1,6 @@
 import { DIM_BY_KEY, type Dimension } from '../../../shared/dimensions'
 import { deepMerge } from '../../../shared/merge'
-import type { PremiumReport } from '../../../shared/report'
+import type { PremiumReport, ReportExtraTrait } from '../../../shared/report'
 import { band, type TraitScore } from '../../../shared/scoring'
 import { STRATEGIES, TYPE_BY_CODE, type PType, type Strategy } from '../../../shared/types'
 import type { PremiumType } from './schema'
@@ -21,7 +21,7 @@ export interface ReportOverrides {
   strategies?: Record<string, unknown>
 }
 
-export function buildReport(type: string, identity: 'A' | 'T', traits: TraitScore[], o: ReportOverrides = {}): PremiumReport {
+export function buildReport(type: string, identity: 'A' | 'T', traits: TraitScore[], o: ReportOverrides = {}, extraTraits: ReportExtraTrait[] = []): PremiumReport {
   const p = deepMerge(ALL_PREMIUM[type], o.premium) as PremiumType
   const free = deepMerge(TYPE_BY_CODE[type], o.type) as PType
   if (!p || !free) throw new Error('unknown type ' + type)
@@ -31,6 +31,7 @@ export function buildReport(type: string, identity: 'A' | 'T', traits: TraitScor
 
   return {
     inner: p.inner,
+    extraTraits,
     traits: traits.map((t) => {
       const dim = deepMerge(DIM_BY_KEY[t.key], o.dimensions?.[t.key]) as Dimension
       const b = band(t.pct)

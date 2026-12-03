@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS results (
   traits TEXT NOT NULL,
   answers TEXT NOT NULL,
   name TEXT, email TEXT, gender TEXT, age TEXT,
+  extra TEXT,
   premium INTEGER NOT NULL DEFAULT 0,
   unlocked_at INTEGER,
   created_at INTEGER NOT NULL
@@ -30,3 +31,7 @@ CREATE INDEX IF NOT EXISTS idx_payments_result ON payments(result_id);
 CREATE INDEX IF NOT EXISTS idx_payments_status ON payments(status, created_at);
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS content (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS tool_results (result_id TEXT NOT NULL, test_id TEXT NOT NULL, data TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (result_id, test_id));
+CREATE TABLE IF NOT EXISTS mentor_usage (result_id TEXT NOT NULL, day INTEGER NOT NULL, count INTEGER NOT NULL, PRIMARY KEY (result_id, day));
+-- for databases created before extra traits existed:
+-- ALTER TABLE results ADD COLUMN extra TEXT;

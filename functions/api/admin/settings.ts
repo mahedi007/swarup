@@ -1,7 +1,12 @@
 import { bkashApiConfigured, DEFAULT_SETTINGS, fail, getSettings, json, readJson, type Env } from '../../_lib/core'
 
 export const onRequestGet: PagesFunction<Env> = async ({ env }) => {
-  return json({ settings: await getSettings(env.DB), bkashApiConfigured: bkashApiConfigured(env), bkashMode: env.BKASH_MODE || 'sandbox' })
+  return json({
+    settings: await getSettings(env.DB),
+    bkashApiConfigured: bkashApiConfigured(env),
+    bkashMode: env.BKASH_MODE || 'sandbox',
+    mentorProvider: env.GEMINI_API_KEY ? 'gemini' : env.AI ? 'workers' : null,
+  })
 }
 
 export const onRequestPut: PagesFunction<Env> = async ({ request, env }) => {
@@ -14,6 +19,11 @@ export const onRequestPut: PagesFunction<Env> = async ({ request, env }) => {
     if (key === 'price') {
       const n = Math.round(Number(v))
       if (!Number.isFinite(n) || n < 1 || n > 100000) return fail('মূল্য ১ থেকে ১,০০,০০০ টাকার মধ্যে হতে হবে।')
+      v = String(n)
+    }
+    if (key === 'mentor_daily_limit') {
+      const n = Math.round(Number(v))
+      if (!Number.isFinite(n) || n < 1 || n > 200) return fail('দৈনিক প্রশ্নের সীমা ১ থেকে ২০০-এর মধ্যে দিন।')
       v = String(n)
     }
     if (key.endsWith('_enabled')) v = v === '1' || v === 'true' ? '1' : '0'

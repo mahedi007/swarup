@@ -54,6 +54,24 @@ Open `https://your-site.pages.dev/admin`, log in, go to **সেটিংস** (
 
 ---
 
+## What's free and what's paid
+Like 16Personalities, the result page is **free**. It has 4 sections: Personality traits, Career path, Personal growth and Relationships. **One payment** (default ৳100, changeable in Admin → পেমেন্ট সেটিংস) unlocks:
+- **6 locked deep-dives**, two each in Career, Growth and Relationships, plus an "inner world" profile
+- **12 extra trait scores** (perfectionism, resilience, emotional intelligence, empathy, assertiveness, leadership, creativity, self-discipline, adaptability, risk-taking, optimism, sociability). These are worked out from the same 60 answers, and each one is compared with the **real average of everyone of that type** on your site (blended with a model estimate until there's enough data).
+- **Relationship analysis**: pick a context (partner, friend, family, coworker), then choose the other person's type or enter their result code for an exact percentage-based comparison.
+- **7 mini-tests**: work environment, leadership style, career values, conflict style, communication style, learning style and burnout risk
+- **AI mentor**: chat in Bangla with answers based on the person's results (setup below)
+- **Personal growth guide**: a printable, PDF-ready guide with growth practices, a 4-week plan and journaling prompts
+
+All paid content is served by the server only after payment.
+
+## AI mentor setup (optional, free)
+Choose one:
+- **Google Gemini (best Bangla):** get a free API key at https://aistudio.google.com, then add `GEMINI_API_KEY` under Cloudflare Pages → Settings → Variables and Secrets (Encrypt). Optionally set `GEMINI_MODEL` (default `gemini-2.5-flash`).
+- **Cloudflare Workers AI:** go to Settings → Bindings → Add → Workers AI and name it `AI`. Optionally set `WORKERS_AI_MODEL` (default `@cf/google/gemma-3-12b-it`).
+
+Redeploy afterwards. In Admin → পেমেন্ট সেটিংস you can switch the mentor on or off and set a daily question limit per user (default 20). Without a key, the mentor shows "not available" and nothing breaks.
+
 ## How payments work
 
 ### Manual (works immediately, no merchant account)
@@ -87,6 +105,7 @@ No code needed. Everything below is saved in D1 and shows on the live site as so
 - **পূর্ণ রিপোর্ট** (Full report): all premium chapters for each type, plus the paragraphs that change with each person's percentages. These are never sent to the browser before payment.
 - **প্রশ্নাবলি** (Questions): reword any of the 60 statements. Change only the wording, not the meaning, or the scoring will be wrong.
 - **মাত্রা, দল ও কৌশল** (Dimensions, groups & strategies): the names and descriptions of the 5 dimensions, the 4 groups (including their colours) and the 4 strategies.
+- **বিখ্যাত ব্যক্তিত্ব** (Famous people): the carousel at the bottom of each type page. Edit names and roles, add or remove people, and optionally paste an image link (https://…) for each person. People without an image get a designed avatar.
 
 Every section has an **আগের লেখায় ফেরান** (Restore original text) button that resets it to the built-in text.
 
@@ -120,12 +139,12 @@ For hot-reload while editing the UI, run `npm run preview` in one terminal and `
 ## Project map
 ```
 shared/            questions, scoring, 16 type profiles, editable page copy (copy.ts), brand settings
-src/pages/         Home, Test, Result, Unlock (checkout), Types, TypeDetail, Theory, MyResults
+src/pages/         Home, Test, Result, MiniTest, Guide, Unlock (checkout), Types, TypeDetail, Theory, MyResults
 src/admin/         Admin dashboard
-src/components/    Character (flat-vector type illustrations), Emblem (kantha-stitch type marks), TraitBars, PremiumReport, UnlockPanel, Modal
+src/components/    Character (full-body vector characters), TraitBars, UnlockPanel, Modal, Wave, result/* (locked sections, extra traits, tools)
 src/admin/         Admin dashboard + ContentEditor
-functions/api/     results, payments, settings, stats, bkash/*, admin/*
-functions/_lib/    DB schema, auth, bKash client, premium report content
+functions/api/     results, payments, settings, stats, content, logo, premium/[id]/* (tools, relation, guide, mentor), bkash/*, admin/*
+functions/_lib/    DB schema, auth, bKash client, premium content, mini-tests, extra-trait averages
 ```
 
 To rename the brand, use Admin → কনটেন্ট ও ব্র্যান্ড (Content & brand). The defaults live in `shared/site.ts` and `shared/copy.ts`.

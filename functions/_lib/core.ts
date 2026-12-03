@@ -8,6 +8,10 @@ export interface Env {
   BKASH_APP_SECRET?: string
   BKASH_USERNAME?: string
   BKASH_PASSWORD?: string
+  GEMINI_API_KEY?: string
+  GEMINI_MODEL?: string
+  AI?: { run: (model: string, input: unknown) => Promise<unknown> }
+  WORKERS_AI_MODEL?: string
 }
 
 export type Ctx = EventContext<Env, string, Record<string, unknown>>
@@ -86,7 +90,15 @@ export async function ensureSchema(db: D1Database) {
     db.prepare(`CREATE INDEX IF NOT EXISTS idx_payments_status ON payments(status, created_at)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS content (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER NOT NULL)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS tool_results (result_id TEXT NOT NULL, test_id TEXT NOT NULL, data TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (result_id, test_id))`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS mentor_usage (result_id TEXT NOT NULL, day INTEGER NOT NULL, count INTEGER NOT NULL, PRIMARY KEY (result_id, day))`),
   ])
+  // columns added in later versions
+  try {
+    await db.prepare(`ALTER TABLE results ADD COLUMN extra TEXT`).run()
+  } catch {
+    /* already exists */
+  }
   schemaReady = true
 }
 
@@ -104,6 +116,8 @@ export const DEFAULT_SETTINGS: Record<string, string> = {
   rocket_type: 'personal',
   bkash_api_enabled: '0',
   payment_note: '',
+  mentor_enabled: '1',
+  mentor_daily_limit: '20',
 }
 
 export async function getSettings(db: D1Database): Promise<Record<string, string>> {
@@ -182,4 +196,15 @@ export async function putContent(db: D1Database, key: string, value: unknown) {
     .prepare(`INSERT INTO content (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`)
     .bind(key, JSON.stringify(value), Date.now())
     .run()
+}
+
+/** loads a result and confirms it is unlocked; returns an error Response otherwise */
+export async function requirePremium(db: D1Database, id: string) {
+  const row = await db
+    .prepare(`SELECT id, type, identity, code, traits, answers, extra, premium FROM results WHERE id = ?`)
+    .bind(String(id).toLowerCase())
+    .first<{ id: string; type: string; identity: 'A' | 'T'; code: string; traits: string; answers: string; extra: string | null; premium: number }>()
+  if (!row) return { error: fail('ফলাফল খুঁজে পাওয়া যায়নি।', 404) }
+  if (row.premium !== 1) return { error: fail('এই সুবিধা পূর্ণ রিপোর্ট খোলার পর পাওয়া যাবে।', 403) }
+  return { row }
 }
