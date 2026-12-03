@@ -158,7 +158,7 @@ export default function Guide() {
         ))}
       </Part>
 
-      <Part n={7} title="আত্মজিজ্ঞাসার প্রশ্ন">
+      <Part n={7} title="নিজেকে করার প্রশ্ন">
         <p className="text-ink-soft">সপ্তাহে একটি প্রশ্ন বেছে নিয়ে ১০ মিনিট লিখুন। উত্তর সুন্দর হওয়ার দরকার নেই, সৎ হওয়াই যথেষ্ট।</p>
         <ol className="mt-3 space-y-4">
           {d.prompts.map((p, i) => (

@@ -25,6 +25,7 @@ export interface Overrides {
   dimensions?: Record<string, Partial<Dimension>>
   strategies?: Record<string, Partial<Strategy>>
   famous?: Record<string, FamousPerson[]>
+  art?: Record<string, number>
 }
 
 export interface ContentApi {
@@ -39,6 +40,8 @@ export interface ContentApi {
   strategies: Record<string, Strategy>
   questions: Question[]
   famous: Record<string, FamousPerson[]>
+  /** uploaded illustration for a type, if the admin added one */
+  artUrl: (code: string) => string | null
   refresh: () => Promise<void>
 }
 
@@ -77,6 +80,10 @@ export function buildContent(o: Overrides, refresh: () => Promise<void>): Conten
     strategies,
     questions,
     famous: { ...FAMOUS, ...(o.famous || {}) },
+    artUrl: (code) => {
+      const v = o.art?.[code.slice(0, 4).toUpperCase()]
+      return v ? `/api/art/${code.slice(0, 4).toUpperCase()}?v=${v}` : null
+    },
     refresh,
   }
 }

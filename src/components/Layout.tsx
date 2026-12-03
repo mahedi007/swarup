@@ -1,3 +1,5 @@
+import { bn } from '../../shared/site'
+import { usePageTracking } from '../lib/track'
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Rich, useContent } from '../lib/content'
@@ -34,6 +36,7 @@ export function Header() {
 
   const nav = [
     { to: '/types', label: t('nav.types') },
+    { to: '/kids', label: t('nav.kids') },
     { to: '/theory', label: t('nav.theory') },
     { to: '/me', label: t('nav.me') },
   ]
@@ -107,6 +110,11 @@ export function Footer() {
               </Link>
             </li>
             <li>
+              <Link className="hover:text-indigo" to="/kids">
+                {t('nav.kids')}
+              </Link>
+            </li>
+            <li>
               <Link className="hover:text-indigo" to="/theory">
                 {t('nav.theory')}
               </Link>
@@ -163,12 +171,26 @@ export function Layout() {
       window.scrollTo(0, 0)
     }
   }, [pathname, hash])
+  const live = usePageTracking(pathname)
+  const showLive = live !== null && live > 0 && /^\/(types\/[a-z]{4}|result\/[a-z0-9]+)$/i.test(pathname)
   return (
     <div className="min-h-dvh flex flex-col">
       <Header />
       <main className="flex-1">
         <Outlet />
       </main>
+      {showLive && (
+        <p
+          className="fixed left-4 bottom-24 lg:bottom-5 z-30 flex items-center gap-2 rounded-full bg-white/95 backdrop-blur px-4 py-2 text-sm font-semibold text-ink shadow-[0_6px_20px_rgba(30,32,69,0.15)] no-print"
+          aria-live="polite"
+        >
+          <span className="relative flex w-2.5 h-2.5">
+            <span className="absolute inset-0 rounded-full bg-agree opacity-60 motion-safe:animate-ping" />
+            <span className="relative w-2.5 h-2.5 rounded-full bg-agree" />
+          </span>
+          এই পাতায় এখন {bn(live)} জন
+        </p>
+      )}
       <Footer />
     </div>
   )

@@ -4,7 +4,7 @@ import type { PremiumLists, ResultPayload } from '../../shared/report'
 import { freeSections, type Item } from '../../shared/sections'
 import { bn } from '../../shared/site'
 import type { Group } from '../../shared/types'
-import { Character } from '../components/Character'
+import { Character, TypeArt } from '../components/Character'
 import { Comments } from '../components/Comments'
 import { FamousSlider } from '../components/FamousSlider'
 import { Modal } from '../components/Modal'
@@ -355,7 +355,7 @@ export default function Result() {
             <p className="mt-4 text-lg max-w-[42ch] mx-auto md:mx-0 text-ink">{type.tagline}</p>
           </div>
           <div className="flex justify-center md:justify-end md:pr-10">
-            <Character code={data.code} size={270} className="w-48 md:w-[270px] h-auto drop-shadow-[0_8px_0_rgba(0,0,0,0.06)]" />
+            <TypeArt code={data.code} size={270} className="w-48 md:w-[270px] h-auto drop-shadow-[0_8px_0_rgba(0,0,0,0.06)]" />
           </div>
         </div>
       </section>

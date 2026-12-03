@@ -1,7 +1,8 @@
 import { useContent } from '../lib/content'
 
 type Hair = 'short' | 'side' | 'messy' | 'spiky' | 'curly' | 'long' | 'bun' | 'bob' | 'braid' | 'cap' | 'beanie' | 'hijab'
-type Outfit = 'blazer' | 'tee' | 'kurta' | 'tie'
+type Outfit = 'suit' | 'blazer' | 'labcoat' | 'cardigan' | 'vest' | 'apron' | 'jacket' | 'stage' | 'kurta'
+type Under = 'tee' | 'turtle' | 'shirt' | 'tie' | 'blouse'
 type Face = 'calm' | 'smile' | 'grin' | 'smirk'
 type Prop = 'pawn' | 'bulb' | 'flag' | 'bubble' | 'moon' | 'pen' | 'heart' | 'sparkle' | 'clipboard' | 'cup' | 'check' | 'gift' | 'wrench' | 'brush' | 'bolt' | 'note'
 
@@ -10,6 +11,10 @@ interface Look {
   hair: Hair
   hairColor?: string
   outfit: Outfit
+  /** what shows at the neck under the outer layer */
+  under?: Under
+  /** small work details: stethoscope, paint, scarf, badge */
+  extra?: 'stethoscope' | 'paint' | 'scarf' | 'badge' | 'pen'
   face: Face
   prop: Prop
   glasses?: 'round' | 'square' | 'shades'
@@ -18,22 +23,22 @@ interface Look {
 
 // Original characters, one per type
 const LOOKS: Record<string, Look> = {
-  INTJ: { skin: 0, hair: 'side', outfit: 'blazer', face: 'calm', prop: 'pawn', glasses: 'square' },
-  INTP: { skin: 1, hair: 'messy', outfit: 'tee', face: 'calm', prop: 'bulb', glasses: 'round' },
-  ENTJ: { skin: 2, hair: 'bob', outfit: 'blazer', face: 'smile', prop: 'flag' },
-  ENTP: { skin: 1, hair: 'curly', outfit: 'tee', face: 'smirk', prop: 'bubble' },
-  INFJ: { skin: 0, hair: 'long', outfit: 'kurta', face: 'calm', prop: 'moon' },
-  INFP: { skin: 2, hair: 'long', hairColor: '#4a2c20', outfit: 'tee', face: 'smile', prop: 'pen', flower: true },
-  ENFJ: { skin: 1, hair: 'bun', outfit: 'kurta', face: 'grin', prop: 'heart' },
-  ENFP: { skin: 3, hair: 'curly', hairColor: '#3b2219', outfit: 'tee', face: 'grin', prop: 'sparkle', flower: true },
-  ISTJ: { skin: 2, hair: 'short', outfit: 'tie', face: 'calm', prop: 'clipboard' },
-  ISFJ: { skin: 0, hair: 'hijab', outfit: 'kurta', face: 'smile', prop: 'cup' },
-  ESTJ: { skin: 3, hair: 'side', outfit: 'tie', face: 'smile', prop: 'check' },
-  ESFJ: { skin: 1, hair: 'braid', outfit: 'kurta', face: 'grin', prop: 'gift' },
-  ISTP: { skin: 2, hair: 'cap', outfit: 'tee', face: 'calm', prop: 'wrench' },
-  ISFP: { skin: 0, hair: 'beanie', outfit: 'tee', face: 'smile', prop: 'brush' },
-  ESTP: { skin: 3, hair: 'spiky', outfit: 'tee', face: 'grin', prop: 'bolt', glasses: 'shades' },
-  ESFP: { skin: 1, hair: 'bob', hairColor: '#3b2219', outfit: 'tee', face: 'grin', prop: 'note', flower: true },
+  INTJ: { skin: 0, hair: 'side', outfit: 'blazer', under: 'turtle', face: 'calm', prop: 'pawn', glasses: 'square' },
+  INTP: { skin: 1, hair: 'messy', outfit: 'labcoat', under: 'tee', extra: 'pen', face: 'calm', prop: 'bulb', glasses: 'round' },
+  ENTJ: { skin: 2, hair: 'bob', outfit: 'suit', under: 'blouse', face: 'smile', prop: 'flag' },
+  ENTP: { skin: 1, hair: 'curly', outfit: 'blazer', under: 'tee', face: 'smirk', prop: 'bubble' },
+  INFJ: { skin: 0, hair: 'long', outfit: 'cardigan', under: 'blouse', face: 'calm', prop: 'moon' },
+  INFP: { skin: 2, hair: 'long', hairColor: '#4a2c20', outfit: 'cardigan', under: 'tee', extra: 'scarf', face: 'smile', prop: 'pen', flower: true },
+  ENFJ: { skin: 1, hair: 'bun', outfit: 'blazer', under: 'blouse', extra: 'badge', face: 'grin', prop: 'heart' },
+  ENFP: { skin: 3, hair: 'curly', hairColor: '#3b2219', outfit: 'jacket', under: 'tee', face: 'grin', prop: 'sparkle', flower: true },
+  ISTJ: { skin: 2, hair: 'short', outfit: 'vest', under: 'tie', face: 'calm', prop: 'clipboard' },
+  ISFJ: { skin: 0, hair: 'hijab', outfit: 'labcoat', under: 'blouse', extra: 'stethoscope', face: 'smile', prop: 'cup' },
+  ESTJ: { skin: 3, hair: 'side', outfit: 'suit', under: 'tie', face: 'smile', prop: 'check' },
+  ESFJ: { skin: 1, hair: 'braid', outfit: 'kurta', extra: 'badge', face: 'grin', prop: 'gift' },
+  ISTP: { skin: 2, hair: 'cap', outfit: 'apron', under: 'tee', face: 'calm', prop: 'wrench' },
+  ISFP: { skin: 0, hair: 'beanie', outfit: 'apron', under: 'tee', extra: 'paint', face: 'smile', prop: 'brush' },
+  ESTP: { skin: 3, hair: 'spiky', outfit: 'jacket', under: 'tee', face: 'grin', prop: 'bolt', glasses: 'shades' },
+  ESFP: { skin: 1, hair: 'bob', hairColor: '#3b2219', outfit: 'stage', under: 'tee', face: 'grin', prop: 'note', flower: true },
 }
 
 const SKIN = ['#F2CBA8', '#DDA67F', '#BC8159', '#8E5B3D']
@@ -157,11 +162,13 @@ function PropIcon({ prop, color }: { prop: Prop; color: string }) {
  * Flat-vector character for a personality type.
  * bg: soft group-coloured circle behind the figure. bust: head-and-shoulders crop for small spots.
  */
-export function Character({ code, size = 200, bg = false, bust = false, className = '' }: { code: string; size?: number; bg?: boolean; bust?: boolean; className?: string }) {
+export function Character({ code, size = 200, bg = false, bust = false, kid = false, className = '' }: { code: string; size?: number; bg?: boolean; bust?: boolean; kid?: boolean; className?: string }) {
   const { typeBy, groups } = useContent()
   const t = typeBy[code.slice(0, 4)]
   const g = groups[t?.group ?? 'thinker']
-  const L = LOOKS[code.slice(0, 4)] ?? LOOKS.INTJ
+  const base = LOOKS[code.slice(0, 4)] ?? LOOKS.INTJ
+  // children wear a plain school tee with backpack straps, no glasses or work extras
+  const L: Look = kid ? { ...base, outfit: 'jacket', under: 'tee', extra: undefined, glasses: base.glasses === 'shades' ? undefined : base.glasses, prop: base.prop } : base
   const skin = SKIN[L.skin]
   const shade = SKIN_SHADE[L.skin]
   const hairC = L.hairColor ?? '#221a18'
@@ -292,47 +299,163 @@ export function Character({ code, size = 200, bg = false, bust = false, classNam
     )
   }
 
-  const longTop = L.outfit === 'kurta'
-  const sleeve = L.outfit === 'blazer' ? g.deep : g.color
-  const pants = longTop ? '#E7E1D6' : '#3B4054'
-  const headT = 'translate(100 64) scale(0.82) translate(-100 -98)'
+  const O = L.outfit
+  const longTop = O === 'kurta' || O === 'labcoat'
+  // garment colours: outer layer and what is worn underneath
+  const coat =
+    O === 'suit' ? '#2D3352' : O === 'labcoat' ? '#F7F6F2' : O === 'jacket' ? (L.prop === 'bolt' ? '#2F2A33' : g.color) : O === 'stage' ? g.deep : O === 'kurta' ? g.color : g.deep
+  const shirt =
+    O === 'kurta' ? g.color : O === 'labcoat' ? g.color : O === 'cardigan' || O === 'vest' || O === 'suit' ? (L.under === 'blouse' ? g.soft : '#F4F2EE') : O === 'apron' ? g.color : L.under === 'turtle' ? '#2A2233' : L.under === 'blouse' ? g.soft : '#F4F2EE'
+  const sleeve = kid ? g.color : O === 'vest' || O === 'apron' ? shirt : coat
+  const pants = O === 'kurta' ? '#E7E1D6' : O === 'suit' ? '#2D3352' : O === 'labcoat' ? '#3B4054' : O === 'apron' && L.prop === 'wrench' ? '#3F5A78' : '#3B4054'
+  const headT = kid ? 'translate(100 60) scale(1) translate(-100 -98)' : 'translate(100 64) scale(0.82) translate(-100 -98)'
 
-  const torso = () => {
-    const shape = longTop
-      ? 'M60 122 C60 108 76 101 100 101 C124 101 140 108 140 122 L147 232 C147 237 143 240 138 240 L62 240 C57 240 53 237 53 232 Z'
-      : 'M60 122 C60 108 76 101 100 101 C124 101 140 108 140 122 L138 196 C138 201 134 204 129 204 L71 204 C66 204 62 201 62 196 Z'
-    return (
-      <g>
-        <path d={shape} fill={g.color} />
-        {/* facet shading on the far side */}
-        <polygon points={longTop ? '112,103 140,122 147,232 140,240 106,240 100,150' : '112,103 140,122 138,196 130,204 106,204 100,150'} fill="#000" opacity="0.1" />
-        <polygon points="74,108 88,102 96,128 70,160" fill="#fff" opacity="0.1" />
-        {L.outfit === 'tee' && <path d="M88 102 C92 113 108 113 112 102 Z" fill={skin} />}
-        {L.outfit === 'tie' && (
+  const SHORT = 'M60 122 C60 108 76 101 100 101 C124 101 140 108 140 122 L138 196 C138 201 134 204 129 204 L71 204 C66 204 62 201 62 196 Z'
+  const LONG = 'M60 122 C60 108 76 101 100 101 C124 101 140 108 140 122 L147 232 C147 237 143 240 138 240 L62 240 C57 240 53 237 53 232 Z'
+  // open front panels, left and right, for jackets and coats
+  const panelL = (bottom: number, inner: number) => `M80 103 L100 ${inner} L96 ${bottom} L${bottom > 210 ? 62 : 71} ${bottom} C${bottom > 210 ? '57' : '66'} ${bottom} ${bottom > 210 ? '53' : '62'} ${bottom - 3} ${bottom > 210 ? '53' : '62'} ${bottom - 8} L61 140 C62 124 70 110 80 103 Z`
+  const panelR = (bottom: number, inner: number) => `M120 103 L100 ${inner} L104 ${bottom} L${bottom > 210 ? 138 : 129} ${bottom} C${bottom > 210 ? '143' : '134'} ${bottom} ${bottom > 210 ? '147' : '138'} ${bottom - 3} ${bottom > 210 ? '147' : '138'} ${bottom - 8} L139 140 C138 124 130 110 120 103 Z`
+
+  const neck = () => {
+    switch (L.under) {
+      case 'tee':
+        return <path d="M88 102 C92 113 108 113 112 102 Z" fill={skin} />
+      case 'turtle':
+        return <path d="M86 100 C90 106 110 106 114 100 L114 110 C108 114 92 114 86 110 Z" fill="#3a3344" />
+      case 'blouse':
+        return (
           <g>
-            <path d="M88 101 L100 121 L112 101 Z" fill="#fff" />
-            <path d="M97 108 L103 108 L106 152 L100 160 L94 152 Z" fill={g.deep} />
+            <path d="M89 102 L100 118 L111 102 Z" fill={skin} />
+            <path d="M86 101 L100 119 L94 123 L82 106 Z M114 101 L100 119 L106 123 L118 106 Z" fill="#fff" opacity="0.92" />
           </g>
-        )}
-        {L.outfit === 'blazer' && (
+        )
+      case 'shirt':
+      case 'tie':
+        return (
           <g>
-            <path d="M86 101 L100 142 L114 101 Z" fill="#fff" />
-            <path d="M80 103 L100 146 L95 204 L71 204 C66 204 62 201 62 196 L61 140 C62 124 70 110 80 103 Z" fill={g.deep} />
-            <path d="M120 103 L100 146 L105 204 L129 204 C134 204 138 201 138 196 L139 140 C138 124 130 110 120 103 Z" fill={g.deep} />
-            <circle cx="100" cy="168" r="2.6" fill="#fff" opacity="0.8" />
-            <circle cx="100" cy="184" r="2.6" fill="#fff" opacity="0.8" />
+            <path d="M87 101 L100 117 L94 122 L82 106 Z M113 101 L100 117 L106 122 L118 106 Z" fill="#fff" />
+            {L.under === 'tie' && <path d="M97.5 114 L102.5 114 L106 156 L100 164 L94 156 Z" fill={O === 'suit' ? '#B23A48' : g.color} />}
           </g>
-        )}
-        {longTop && (
-          <g>
-            <path d="M86 103 C90 112 110 112 114 103" fill="none" stroke={g.deep} strokeWidth="3" />
-            <path d="M100 108 V150" stroke={g.deep} strokeWidth="3" strokeLinecap="round" />
-            <path d="M62 226 H138" stroke="#fff" strokeWidth="2.2" strokeDasharray="5 4" strokeLinecap="round" opacity="0.85" />
-          </g>
-        )}
-      </g>
-    )
+        )
+      default:
+        return null
+    }
   }
+
+  const torso = () => (
+    <g>
+      <path d={longTop ? LONG : SHORT} fill={shirt} />
+      {O === 'suit' || O === 'blazer' || O === 'stage' ? (
+        <g>
+          <path d={panelL(204, 150)} fill={coat} />
+          <path d={panelR(204, 150)} fill={coat} />
+          {/* lapels */}
+          <path d="M80 103 L93 134 L85 138 L74 113 Z" fill="#fff" opacity="0.16" />
+          <path d="M120 103 L107 134 L115 138 L126 113 Z" fill="#000" opacity="0.14" />
+          <circle cx="98" cy="176" r="2.4" fill="#fff" opacity="0.7" />
+          {O === 'suit' && <path d="M116 148 h12 l-1 5 h-10 z" fill="#fff" opacity="0.85" />}
+          {O === 'stage' &&
+            [
+              [72, 150],
+              [80, 172],
+              [70, 188],
+              [124, 156],
+              [130, 180],
+              [118, 192],
+            ].map(([x, y], i) => <path key={i} d={`M${x} ${y - 4} l1.4 2.6 2.6 1.4 -2.6 1.4 -1.4 2.6 -1.4 -2.6 -2.6 -1.4 2.6 -1.4 z`} fill="#F3C84B" />)}
+        </g>
+      ) : null}
+      {O === 'labcoat' && (
+        <g>
+          <path d={panelL(240, 156)} fill={coat} />
+          <path d={panelR(240, 156)} fill={coat} />
+          <path d="M80 103 L93 136 L86 140 L74 114 Z M120 103 L107 136 L114 140 L126 114 Z" fill="#000" opacity="0.06" />
+          <path d="M100 156 L98 240 M102 156 L104 240" stroke="#D9D6CE" strokeWidth="1.6" />
+          <rect x="112" y="160" width="17" height="14" rx="2" fill="none" stroke="#D9D6CE" strokeWidth="2" />
+          <rect x="66" y="196" width="20" height="16" rx="2" fill="none" stroke="#D9D6CE" strokeWidth="2" />
+          {L.extra === 'pen' && <path d="M116 156 V168 M121 157 V166" stroke={g.deep} strokeWidth="2.6" strokeLinecap="round" />}
+        </g>
+      )}
+      {O === 'cardigan' && (
+        <g>
+          <path d={panelL(204, 132)} fill={coat} />
+          <path d={panelR(204, 132)} fill={coat} />
+          {[144, 162, 180].map((y) => (
+            <circle key={y} cx="95" cy={y} r="2.4" fill="#fff" opacity="0.85" />
+          ))}
+          <path d="M63 196 H137" stroke="#000" strokeWidth="4" opacity="0.12" />
+        </g>
+      )}
+      {O === 'vest' && (
+        <g>
+          <path d="M84 104 L100 146 L98 204 L71 204 C66 204 62 201 62 196 L64 138 C66 120 74 108 84 104 Z" fill={coat} />
+          <path d="M116 104 L100 146 L102 204 L129 204 C134 204 138 201 138 196 L136 138 C134 120 126 108 116 104 Z" fill={coat} />
+          {[160, 176, 192].map((y) => (
+            <circle key={y} cx="104" cy={y} r="2.2" fill="#fff" opacity="0.75" />
+          ))}
+          <path d="M70 166 h14 M116 166 h14" stroke="#fff" strokeWidth="2" opacity="0.5" strokeLinecap="round" />
+        </g>
+      )}
+      {O === 'apron' && (
+        <g>
+          <path d="M82 104 L86 128 M118 104 L114 128" stroke={L.prop === 'wrench' ? '#4A3A2F' : g.deep} strokeWidth="4" />
+          <path d="M84 126 H116 L120 204 H80 Z" fill={L.prop === 'wrench' ? '#6B5442' : g.deep} />
+          <rect x="88" y="160" width="24" height="16" rx="3" fill="#000" opacity="0.14" />
+          {L.extra === 'paint' &&
+            [
+              [92, 140, '#E8736B'],
+              [106, 146, '#F3C84B'],
+              [98, 188, '#6FC1E6'],
+              [110, 194, '#fff'],
+            ].map(([x, y, c], i) => <circle key={i} cx={x as number} cy={y as number} r="3.2" fill={c as string} />)}
+        </g>
+      )}
+      {kid && (
+        <g>
+          <path d={SHORT} fill={g.color} />
+          <path d="M88 102 C92 113 108 113 112 102 Z" fill={skin} />
+          <path d="M70 110 L76 200 M130 110 L124 200" stroke={g.deep} strokeWidth="7" strokeLinecap="round" />
+          <rect x="86" y="150" width="28" height="18" rx="5" fill="#fff" opacity="0.85" />
+          <circle cx="100" cy="159" r="5" fill={g.color} />
+        </g>
+      )}
+      {O === 'jacket' && !kid && (
+        <g>
+          <path d={SHORT} fill={coat} />
+          <path d="M86 101 C90 112 110 112 114 101 L118 104 C112 118 88 118 82 104 Z" fill="#000" opacity="0.18" />
+          <path d="M100 114 V204" stroke="#000" strokeWidth="2.4" opacity="0.25" />
+          <rect x="62" y="192" width="76" height="12" rx="4" fill="#000" opacity="0.16" />
+          {L.prop === 'sparkle' && <path d="M66 150 H134" stroke="#fff" strokeWidth="5" opacity="0.5" />}
+        </g>
+      )}
+      {O === 'kurta' && (
+        <g>
+          <path d="M86 103 C90 112 110 112 114 103" fill="none" stroke={g.deep} strokeWidth="3" />
+          <path d="M100 108 V150" stroke={g.deep} strokeWidth="3" strokeLinecap="round" />
+          {/* dupatta across the shoulder */}
+          <path d="M72 106 C86 132 112 168 140 186 L146 174 C120 158 96 126 86 104 Z" fill={g.soft} opacity="0.95" />
+          <path d="M62 226 H138" stroke="#fff" strokeWidth="2.2" strokeDasharray="5 4" strokeLinecap="round" opacity="0.85" />
+        </g>
+      )}
+      {O !== 'jacket' && !kid && neck()}
+      {/* facet shading on the far side */}
+      <polygon points={longTop ? '112,103 140,122 147,232 140,240 106,240 100,150' : '112,103 140,122 138,196 130,204 106,204 100,150'} fill="#000" opacity="0.08" />
+      {L.extra === 'scarf' && (
+        <g fill="#E8736B">
+          <path d="M84 102 C90 112 110 112 116 102 L118 110 C110 120 90 120 82 110 Z" />
+          <path d="M104 114 L112 150 L102 152 L98 116 Z" />
+        </g>
+      )}
+      {L.extra === 'stethoscope' && (
+        <g fill="none" stroke="#5B6170" strokeWidth="2.6" strokeLinecap="round">
+          <path d="M86 106 C82 132 92 146 100 148 C108 146 118 132 114 106" />
+          <path d="M100 148 V156" />
+          <circle cx="100" cy="161" r="5" fill="#C9CDD6" />
+        </g>
+      )}
+      {L.extra === 'badge' && <rect x="112" y="128" width="16" height="11" rx="2" fill="#fff" stroke={g.deep} strokeWidth="1.6" />}
+    </g>
+  )
 
   const W = bust ? 156 : 200
   const H = bust ? 156 : 300
@@ -388,4 +511,22 @@ export function Character({ code, size = 200, bg = false, bust = false, classNam
       </g>}
     </svg>
   )
+}
+
+/** Full-figure art for a type: the admin's uploaded illustration if there is one, otherwise the drawn character. */
+export function TypeArt({ code, size = 200, className = '' }: { code: string; size?: number; className?: string }) {
+  const { artUrl, typeBy } = useContent()
+  const url = artUrl(code)
+  if (url)
+    return (
+      <img
+        src={url}
+        alt={typeBy[code.slice(0, 4)]?.name ?? code}
+        width={size}
+        height={size * 1.5}
+        className={`object-contain object-bottom ${className}`}
+        style={{ aspectRatio: '2 / 3' }}
+      />
+    )
+  return <Character code={code} size={size} className={className} />
 }

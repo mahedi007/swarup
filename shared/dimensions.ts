@@ -30,7 +30,7 @@ export const DIMENSIONS: Dimension[] = [
   },
   {
     key: 'energy',
-    label: 'তথ্য গ্রহণ',
+    label: 'চারপাশ দেখার ধরন',
     question: 'আপনি জগৎকে কীভাবে দেখেন?',
     poles: [
       { letter: 'N', name: 'Intuitive', short: 'সম্ভাবনা আর ধারণায় মন দেন' },
@@ -42,7 +42,7 @@ export const DIMENSIONS: Dimension[] = [
   },
   {
     key: 'nature',
-    label: 'সিদ্ধান্ত',
+    label: 'সিদ্ধান্ত নেওয়ার ধরন',
     question: 'আপনি সিদ্ধান্ত নেন কীসের ভিত্তিতে?',
     poles: [
       { letter: 'T', name: 'Thinking', short: 'যুক্তি আর ন্যায্যতাকে প্রাধান্য দেন' },
@@ -70,7 +70,7 @@ export const DIMENSIONS: Dimension[] = [
     question: 'নিজের ওপর আপনার আস্থা কেমন?',
     poles: [
       { letter: 'A', name: 'Steady', short: 'চাপেও স্থির, নিজের ওপর ভরসা রাখেন' },
-      { letter: 'T', name: 'Sensitive', short: 'আত্মসচেতন, নিজেকে আরও ভালো করতে চান' },
+      { letter: 'T', name: 'Sensitive', short: 'নিজের ভুল নিয়ে ভাবেন, আরও ভালো হতে চান' },
     ],
     colors: ['#D2555A', '#D2555A'],
     about:

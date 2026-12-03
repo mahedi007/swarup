@@ -39,8 +39,8 @@ const LABELS: Record<string, string> = {
   avoid: 'যেখানে সতর্ক থাকবেন',
   workplace: 'কর্মক্ষেত্র',
   colleague: 'সহকর্মী হিসেবে',
-  manager: 'ব্যবস্থাপক হিসেবে',
-  subordinate: 'অধীনস্থ হিসেবে',
+  manager: 'বস হিসেবে',
+  subordinate: 'দলের সদস্য হিসেবে',
   stress: 'চাপ ও পুনরুদ্ধার',
   signs: 'চাপের লক্ষণ',
   recovery: 'ঘুরে দাঁড়ানোর উপায়',
@@ -154,6 +154,7 @@ const TABS = [
   ['brand', 'ব্র্যান্ড ও লোগো'],
   ['copy', 'পাতার লেখা'],
   ['types', '১৬টি ধরন'],
+  ['art', 'চরিত্রের ছবি'],
   ['premium', 'পূর্ণ রিপোর্ট'],
   ['questions', 'প্রশ্নাবলি'],
   ['model', 'মাত্রা, দল ও কৌশল'],
@@ -544,6 +545,78 @@ function FamousTab({ values, reload }: { values: Values; reload: () => Promise<v
   )
 }
 
+function ArtTab() {
+  const { artUrl, refresh, typeBy } = useContent()
+  const [msg, setMsg] = useState('')
+  const [busy, setBusy] = useState('')
+
+  async function upload(code: string, file: File | undefined) {
+    if (!file) return
+    setMsg('')
+    if (file.size > 650_000) return setMsg('ছবিটি ৬৫০KB-এর চেয়ে ছোট হতে হবে।')
+    setBusy(code)
+    try {
+      const dataUrl = await new Promise<string>((res, rej) => {
+        const r = new FileReader()
+        r.onload = () => res(String(r.result))
+        r.onerror = rej
+        r.readAsDataURL(file)
+      })
+      await api.put(`/api/admin/art/${code}`, { dataUrl }, adminToken.get())
+      await refresh()
+      setMsg(`${code}-এর ছবি বদলানো হয়েছে।`)
+    } catch (e) {
+      setMsg((e as Error).message)
+    } finally {
+      setBusy('')
+    }
+  }
+  async function remove(code: string) {
+    await api.del(`/api/admin/art/${code}`, adminToken.get())
+    await refresh()
+    setMsg(`${code}-এ আবার সাইটের আঁকা চরিত্র ফিরেছে।`)
+  }
+
+  return (
+    <div className="space-y-5">
+      <div className="bg-white rounded-2xl border border-line p-6 max-w-3xl">
+        <p className="font-display font-bold text-xl">নিজের ইলাস্ট্রেশন বসান</p>
+        <p className="mt-2 text-ink-soft">
+          ফলাফল পাতা, ধরনের পাতা আর সব ধরনের তালিকায় দাঁড়ানো চরিত্রের জায়গায় আপনার ছবি বসবে। স্বচ্ছ পটভূমির SVG বা PNG দিন, লম্বালম্বি (মোটামুটি ২:৩ মাপের), পুরো শরীর দেখা যায় এমন। সর্বোচ্চ ৬৫০KB। ছোট গোল ছবিগুলোতে সাইটের নিজের চরিত্রই থাকবে।
+        </p>
+        {msg && <p className="mt-3 font-semibold text-indigo">{msg}</p>}
+      </div>
+      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {TYPES.map((x) => {
+          const url = artUrl(x.code)
+          return (
+            <div key={x.code} className="bg-white rounded-2xl border border-line p-4 flex flex-col items-center text-center">
+              <div className="h-44 flex items-end">
+                {url ? <img src={url} alt="" className="h-44 w-auto object-contain" /> : <Character code={x.code} size={110} />}
+              </div>
+              <p className="mt-2 font-display font-bold">
+                {typeBy[x.code]?.name} <span className="text-ink-soft font-semibold">{x.code}</span>
+              </p>
+              <p className="text-xs text-ink-soft">{url ? 'আপনার ছবি' : 'সাইটের আঁকা চরিত্র'}</p>
+              <div className="mt-2 flex gap-3 text-sm font-semibold">
+                <label className="cursor-pointer text-indigo underline">
+                  {busy === x.code ? 'আপলোড হচ্ছে…' : url ? 'বদলান' : 'ছবি দিন'}
+                  <input type="file" accept="image/svg+xml,image/png,image/webp,image/jpeg" className="sr-only" onChange={(e) => upload(x.code, e.target.files?.[0])} />
+                </label>
+                {url && (
+                  <button className="text-red-700 underline" onClick={() => remove(x.code)}>
+                    সরান
+                  </button>
+                )}
+              </div>
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
 export default function ContentEditor() {
   const [tab, setTab] = useState<Tab>('brand')
   const [data, setData] = useState<Loaded | null>(null)
@@ -574,6 +647,7 @@ export default function ContentEditor() {
       {tab === 'brand' && <BrandTab values={data.values} reload={reload} />}
       {tab === 'copy' && <CopyTab values={data.values} reload={reload} />}
       {tab === 'types' && <TypesTab values={data.values} reload={reload} />}
+      {tab === 'art' && <ArtTab />}
       {tab === 'premium' && <PremiumTab data={data} reload={reload} />}
       {tab === 'questions' && <QuestionsTab values={data.values} reload={reload} />}
       {tab === 'model' && <ModelTab values={data.values} reload={reload} />}

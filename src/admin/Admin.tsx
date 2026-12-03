@@ -12,6 +12,7 @@ const METHOD: Record<string, { name: string; color: string }> = {
   bkash: { name: 'বিকাশ', color: '#d12053' },
   nagad: { name: 'নগদ', color: '#ec6a1c' },
   rocket: { name: 'রকেট', color: '#8c3494' },
+  supportkori: { name: 'SupportKori', color: '#2E7D6B' },
 }
 const STATUS: Record<string, { name: string; cls: string }> = {
   pending: { name: 'অপেক্ষমাণ', cls: 'bg-amber-100 text-amber-800' },
@@ -629,6 +630,197 @@ function CommentsPage() {
   )
 }
 
+// ---------------- traffic ----------------
+interface Traffic {
+  range: number
+  online: Record<Dev, number>
+  onlinePages: { path: string; n: number }[]
+  views: Record<Dev, number>
+  visitors: Record<Dev, number>
+  days: ({ day: number } & Record<Dev, number>)[]
+  pages: ({ path: string; total: number } & Record<Dev, number>)[]
+}
+type Dev = 'mobile' | 'tablet' | 'desktop'
+const DEVS: { k: Dev; name: string; color: string }[] = [
+  { k: 'mobile', name: 'মোবাইল', color: '#33317a' },
+  { k: 'desktop', name: 'ডেস্কটপ', color: '#3E95BD' },
+  { k: 'tablet', name: 'ট্যাবলেট', color: '#E0A93A' },
+]
+const sum = (r: Record<Dev, number>) => r.mobile + r.tablet + r.desktop
+
+function pageName(path: string, typeName: (c: string) => string | undefined) {
+  const fixed: Record<string, string> = {
+    '/': 'প্রথম পাতা',
+    '/test': 'পরীক্ষা',
+    '/types': 'সব ধরন',
+    '/theory': 'আমাদের পদ্ধতি',
+    '/me': 'আমার ফলাফল',
+    '/result/*': 'ফলাফল পাতা (সব)',
+    '/result/*/guide': 'উন্নতির গাইড',
+    '/result/*/test': 'মিনি-টেস্ট',
+    '/unlock/*': 'পেমেন্ট পাতা',
+    '/kids': 'শিশুদের পরীক্ষা',
+    '/kids/*': 'শিশুদের ফলাফল',
+    '/other': 'অন্যান্য',
+  }
+  if (fixed[path]) return fixed[path]
+  const m = /^\/types\/([a-z]{4})$/.exec(path)
+  if (m) return `${typeName(m[1].toUpperCase()) ?? ''} (${m[1].toUpperCase()})`
+  return path
+}
+
+function DeviceSplit({ data, label }: { data: Record<Dev, number>; label: string }) {
+  const total = sum(data)
+  return (
+    <div className="bg-white rounded-2xl border border-line p-5">
+      <p className="text-sm text-ink-soft">{label}</p>
+      <p className="font-display font-extrabold text-3xl mt-1">{bn(total.toLocaleString('en-IN'))}</p>
+      <div className="mt-3 flex h-2.5 rounded-full overflow-hidden bg-mist">
+        {DEVS.map((d) => (
+          <span key={d.k} style={{ width: total ? `${(data[d.k] / total) * 100}%` : 0, background: d.color }} />
+        ))}
+      </div>
+      <ul className="mt-3 space-y-1 text-sm">
+        {DEVS.map((d) => (
+          <li key={d.k} className="flex items-center gap-2">
+            <span className="w-2.5 h-2.5 rounded-full" style={{ background: d.color }} />
+            <span className="flex-1">{d.name}</span>
+            <b>{bn(data[d.k].toLocaleString('en-IN'))}</b>
+            <span className="w-12 text-right text-ink-soft">{total ? bn(Math.round((data[d.k] / total) * 100)) : '০'}%</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+function TrafficPage() {
+  usePageTitle('ভিজিটর — অ্যাডমিন')
+  const { call } = useAdmin()
+  const { typeBy } = useContent()
+  const [days, setDays] = useState(7)
+  const [data, setData] = useState<Traffic | null>(null)
+
+  const load = useCallback(() => {
+    call((t) => api.get<Traffic>(`/api/admin/traffic?days=${days}`, t)).then(setData).catch(() => {})
+  }, [call, days])
+  useEffect(() => {
+    load()
+    const i = setInterval(load, 30000)
+    return () => clearInterval(i)
+  }, [load])
+
+  if (!data) return <p className="text-ink-soft">লোড হচ্ছে…</p>
+  const max = Math.max(1, ...data.days.map((d) => sum(d)))
+  const tn = (c: string) => typeBy[c]?.name
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="flex rounded-full bg-white border border-line p-1">
+          {[
+            [1, 'আজ'],
+            [7, '৭ দিন'],
+            [30, '৩০ দিন'],
+            [90, '৯০ দিন'],
+          ].map(([n, l]) => (
+            <button
+              key={n}
+              onClick={() => setDays(n as number)}
+              className={`px-4 py-1.5 rounded-full font-display font-semibold ${days === n ? 'bg-indigo text-white' : 'text-ink-soft'}`}
+            >
+              {l}
+            </button>
+          ))}
+        </div>
+        <span className="text-sm text-ink-soft">প্রতি ৩০ সেকেন্ডে নিজে থেকে হালনাগাদ হয়</span>
+      </div>
+
+      <div className="grid md:grid-cols-3 gap-4">
+        <div className="bg-white rounded-2xl border border-line p-5">
+          <p className="text-sm text-ink-soft flex items-center gap-2">
+            <span className="w-2.5 h-2.5 rounded-full bg-agree" /> এই মুহূর্তে সাইটে
+          </p>
+          <p className="font-display font-extrabold text-3xl mt-1">{bn(sum(data.online))} জন</p>
+          <p className="mt-2 text-sm text-ink-soft">
+            {DEVS.map((d) => `${d.name} ${bn(data.online[d.k])}`).join(', ')}
+          </p>
+          {data.onlinePages.length > 0 && (
+            <ul className="mt-3 space-y-1 text-sm border-t border-line pt-3">
+              {data.onlinePages.map((p) => (
+                <li key={p.path} className="flex justify-between gap-2">
+                  <span className="truncate">{pageName(p.path, tn)}</span>
+                  <b>{bn(p.n)}</b>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+        <DeviceSplit data={data.views} label="পেজ ভিউ" />
+        <DeviceSplit data={data.visitors} label="আলাদা ভিজিটর" />
+      </div>
+
+      <div className="bg-white rounded-2xl border border-line p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="font-display font-bold text-xl">প্রতিদিনের পেজ ভিউ</p>
+          <div className="flex gap-4 text-sm">
+            {DEVS.map((d) => (
+              <span key={d.k} className="flex items-center gap-1.5">
+                <span className="w-3 h-3 rounded" style={{ background: d.color }} />
+                {d.name}
+              </span>
+            ))}
+          </div>
+        </div>
+        <div className="mt-5 flex items-end gap-1 h-44">
+          {data.days.map((d) => (
+            <div key={d.day} className="flex-1 h-full flex flex-col justify-end group relative" title={`${new Date(d.day).toLocaleDateString('bn-BD', { timeZone: 'Asia/Dhaka', day: 'numeric', month: 'short' })}: ${sum(d)}`}>
+              {[...DEVS].reverse().map((dev) => (
+                <span key={dev.k} style={{ height: `${(d[dev.k] / max) * 100}%`, background: dev.color }} className="block w-full first:rounded-t" />
+              ))}
+            </div>
+          ))}
+        </div>
+        <div className="mt-2 flex justify-between text-xs text-ink-soft">
+          <span>{new Date(data.days[0].day).toLocaleDateString('bn-BD', { timeZone: 'Asia/Dhaka', day: 'numeric', month: 'short' })}</span>
+          <span>আজ</span>
+        </div>
+      </div>
+
+      <div className="bg-white rounded-2xl border border-line overflow-x-auto">
+        <table className="w-full text-left min-w-[640px]">
+          <thead className="text-sm text-ink-soft border-b border-line">
+            <tr>
+              <th className="p-3 font-semibold">পাতা</th>
+              <th className="p-3 font-semibold text-right">মোট ভিউ</th>
+              {DEVS.map((d) => (
+                <th key={d.k} className="p-3 font-semibold text-right">
+                  {d.name}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {data.pages.map((p) => (
+              <tr key={p.path} className="border-b border-line last:border-0">
+                <td className="p-3 font-display font-semibold">{pageName(p.path, tn)}</td>
+                <td className="p-3 text-right font-bold">{bn(p.total.toLocaleString('en-IN'))}</td>
+                {DEVS.map((d) => (
+                  <td key={d.k} className="p-3 text-right text-ink-soft">
+                    {bn(p[d.k].toLocaleString('en-IN'))}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {data.pages.length === 0 && <p className="p-8 text-center text-ink-soft">এই সময়ে এখনও কোনো ভিজিট নেই।</p>}
+      </div>
+      <p className="text-sm text-ink-soft">বট ও সার্চ ইঞ্জিনের ভিজিট বাদ দেওয়া হয়। অ্যাডমিন পাতাগুলো গোনা হয় না। প্রতিটি ফলাফল ব্যক্তিগত বলে সব ফলাফল পাতা একসঙ্গে দেখানো হয়।</p>
+    </div>
+  )
+}
+
 // ---------------- settings ----------------
 function SettingsPage() {
   usePageTitle('সেটিংস — অ্যাডমিন')
@@ -637,11 +829,13 @@ function SettingsPage() {
   const [apiReady, setApiReady] = useState(false)
   const [mode, setMode] = useState('sandbox')
   const [mentorProvider, setMentorProvider] = useState<string | null>(null)
+  const [qr, setQr] = useState<Record<string, number>>({})
   const [msg, setMsg] = useState('')
 
   useEffect(() => {
-    call((t) => api.get<{ settings: Record<string, string>; bkashApiConfigured: boolean; bkashMode: string; mentorProvider: string | null }>('/api/admin/settings', t))
+    call((t) => api.get<{ settings: Record<string, string>; bkashApiConfigured: boolean; bkashMode: string; mentorProvider: string | null; qr: Record<string, number> }>('/api/admin/settings', t))
       .then((r) => {
+        setQr(r.qr || {})
         setMentorProvider(r.mentorProvider)
         setS(r.settings)
         setApiReady(r.bkashApiConfigured)
@@ -652,6 +846,34 @@ function SettingsPage() {
 
   if (!s) return <p className="text-ink-soft">লোড হচ্ছে…</p>
   const set = (k: string, v: string) => setS({ ...s, [k]: v })
+
+  async function uploadQr(k: string, file: File | undefined) {
+    if (!file) return
+    setMsg('')
+    if (file.size > 500_000) {
+      setMsg('QR ছবিটি ৫০০KB-এর চেয়ে ছোট হতে হবে।')
+      return
+    }
+    const dataUrl = await new Promise<string>((res, rej) => {
+      const r = new FileReader()
+      r.onload = () => res(String(r.result))
+      r.onerror = rej
+      r.readAsDataURL(file)
+    })
+    try {
+      await call((t) => api.put(`/api/admin/qr/${k}`, { dataUrl }, t))
+      setQr({ ...qr, [k]: Date.now() })
+    } catch (err) {
+      setMsg((err as Error).message)
+    }
+  }
+  async function removeQr(k: string) {
+    await call((t) => api.del(`/api/admin/qr/${k}`, t))
+    const next = { ...qr }
+    delete next[k]
+    setQr(next)
+    set(`${k}_hide_number`, '0')
+  }
 
   async function save(e: React.FormEvent) {
     e.preventDefault()
@@ -699,6 +921,37 @@ function SettingsPage() {
               </select>
             </label>
           </div>
+          <div className="mt-5 flex flex-wrap items-center gap-4 rounded-xl bg-mist p-4">
+            {qr[k] ? (
+              <img src={`/api/qr/${k}?v=${qr[k]}`} alt="" className="w-24 h-24 rounded-lg bg-white object-contain p-1" />
+            ) : (
+              <span className="w-24 h-24 rounded-lg border-2 border-dashed border-line grid place-items-center text-xs text-ink-soft text-center px-2">QR নেই</span>
+            )}
+            <div className="flex-1 min-w-[220px] space-y-2">
+              <p className="text-sm text-ink-soft">{METHOD[k].name} অ্যাপের “My QR” থেকে QR কোডের স্ক্রিনশট নিয়ে, শুধু QR অংশটুকু কেটে এখানে দিন।</p>
+              <div className="flex flex-wrap gap-3 text-sm font-semibold">
+                <label className="cursor-pointer text-indigo underline">
+                  {qr[k] ? 'QR বদলান' : 'QR আপলোড করুন'}
+                  <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => uploadQr(k, e.target.files?.[0])} />
+                </label>
+                {qr[k] && (
+                  <button type="button" className="text-red-700 underline" onClick={() => removeQr(k)}>
+                    QR মুছুন
+                  </button>
+                )}
+              </div>
+              <label className={`flex items-center gap-2 font-display font-semibold ${qr[k] ? '' : 'opacity-50'}`}>
+                <input
+                  type="checkbox"
+                  className="w-5 h-5 accent-indigo"
+                  disabled={!qr[k]}
+                  checked={s[`${k}_hide_number`] === '1'}
+                  onChange={(e) => set(`${k}_hide_number`, e.target.checked ? '1' : '0')}
+                />
+                নম্বর লুকিয়ে শুধু QR দেখান
+              </label>
+            </div>
+          </div>
         </section>
       ))}
 
@@ -742,6 +995,40 @@ function SettingsPage() {
       </section>
 
       <section className="bg-white rounded-2xl border border-line p-6">
+        <div className="flex items-center justify-between">
+          <p className="font-display font-bold text-xl" style={{ color: METHOD.supportkori.color }}>
+            SupportKori
+          </p>
+          <label className="flex items-center gap-2 font-display font-semibold">
+            <input type="checkbox" className="w-5 h-5 accent-indigo" checked={s.supportkori_enabled === '1'} onChange={(e) => set('supportkori_enabled', e.target.checked ? '1' : '0')} />
+            চালু
+          </label>
+        </div>
+        <label className="block mt-4">
+          <span className="text-sm font-semibold text-ink-soft">আপনার SupportKori পাতার লিংক</span>
+          <input className="field mt-1" placeholder="https://supportkori.com/আপনার-নাম" value={s.supportkori_url ?? ''} onChange={(e) => set('supportkori_url', e.target.value)} />
+        </label>
+        <p className="mt-2 text-sm text-ink-soft">
+          ক্রেতা এই লিংকে গিয়ে পেমেন্ট করবেন, বার্তায় নিজের ফলাফল কোড লিখবেন, তারপর সাইটে নিজের নাম জমা দেবেন। SupportKori ড্যাশবোর্ডে নাম আর কোড মিলিয়ে “পেমেন্ট” পাতা থেকে অনুমোদন দিন। আপনার মোবাইল নম্বর কোথাও দেখা যাবে না।
+        </p>
+      </section>
+
+      <section className="bg-white rounded-2xl border border-line p-6">
+        <div className="flex items-center justify-between">
+          <p className="font-display font-bold text-xl">ইমেইলে যোগাযোগ</p>
+          <label className="flex items-center gap-2 font-display font-semibold">
+            <input type="checkbox" className="w-5 h-5 accent-indigo" checked={s.email_enabled === '1'} onChange={(e) => set('email_enabled', e.target.checked ? '1' : '0')} />
+            চালু
+          </label>
+        </div>
+        <label className="block mt-4">
+          <span className="text-sm font-semibold text-ink-soft">যে ঠিকানায় ইমেইল আসবে</span>
+          <input type="email" className="field mt-1" value={s.payment_email ?? ''} onChange={(e) => set('payment_email', e.target.value)} />
+        </label>
+        <p className="mt-2 text-sm text-ink-soft">পেমেন্ট পাতার নিচে “ইমেইলে যোগাযোগ করুন” বোতাম থাকবে। ইমেইলের বিষয়ে ক্রেতার ফলাফল কোড নিজে থেকেই বসে যায়।</p>
+      </section>
+
+      <section className="bg-white rounded-2xl border border-line p-6">
         <p className="font-display font-bold text-xl">মন্তব্য ও রেটিং</p>
         <label className="mt-3 flex items-center gap-2 font-display font-semibold">
           <input type="checkbox" className="w-5 h-5 accent-indigo" checked={s.comments_enabled === '1'} onChange={(e) => set('comments_enabled', e.target.checked ? '1' : '0')} />
@@ -752,6 +1039,15 @@ function SettingsPage() {
           প্রকাশের আগে অনুমোদন লাগবে
         </label>
         <p className="mt-2 text-sm text-ink-soft">চালু করলে নতুন মন্তব্য “মন্তব্য” পাতায় অপেক্ষমাণ থাকবে, আপনি অনুমোদন দিলে তবেই দেখা যাবে।</p>
+      </section>
+
+      <section className="bg-white rounded-2xl border border-line p-6">
+        <p className="font-display font-bold text-xl">লাইভ দর্শক</p>
+        <label className="mt-3 flex items-center gap-2 font-display font-semibold">
+          <input type="checkbox" className="w-5 h-5 accent-indigo" checked={s.live_counter_enabled === '1'} onChange={(e) => set('live_counter_enabled', e.target.checked ? '1' : '0')} />
+          ধরনের পাতা আর ফলাফল পাতায় “এই পাতায় এখন X জন” দেখান
+        </label>
+        <p className="mt-2 text-sm text-ink-soft">বন্ধ থাকলেও “ভিজিটর” পাতায় আপনি সব হিসাব দেখতে পাবেন।</p>
       </section>
 
       <section className="bg-white rounded-2xl border border-line p-6">
@@ -831,6 +1127,9 @@ export default function Admin() {
           পেমেন্ট
           {pending > 0 && <span className="ml-2 rounded-full bg-turmeric text-indigo-deep text-xs px-2 py-0.5">{bn(pending)}</span>}
         </NavLink>
+        <NavLink to="/admin/traffic" className={link}>
+          ভিজিটর
+        </NavLink>
         <NavLink to="/admin/results" className={link}>
           ফলাফল
         </NavLink>
@@ -861,6 +1160,7 @@ export default function Admin() {
           <Route path="results" element={<ResultsPage />} />
           <Route path="settings" element={<SettingsPage />} />
           <Route path="comments" element={<CommentsPage />} />
+          <Route path="traffic" element={<TrafficPage />} />
           <Route
             path="content"
             element={

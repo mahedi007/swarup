@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Character } from '../components/Character'
+import { TypeArt } from '../components/Character'
 import { Wave } from '../components/Wave'
 import { GROUP_ORDER } from '../../shared/types'
 import { bn } from '../../shared/site'
@@ -49,7 +49,7 @@ export default function Home() {
               className={`block transition-transform hover:-translate-y-2 ${i >= 5 ? 'hidden md:block' : ''} ${i === 4 ? 'hidden sm:block' : ''}`}
               aria-label={types.find((x) => x.code === c)?.name}
             >
-              <Character code={c} size={i % 2 ? 118 : 132} className="w-[74px] sm:w-[110px] md:w-[124px] h-auto" />
+              <TypeArt code={c} size={i % 2 ? 118 : 132} className="w-[74px] sm:w-[110px] md:w-[124px] h-auto" />
             </Link>
           ))}
         </div>
@@ -95,7 +95,7 @@ export default function Home() {
                         .filter((x) => x.group === gk)
                         .map((x) => (
                           <Link key={x.code} to={`/types/${x.code.toLowerCase()}`} className="group bg-white rounded-3xl px-4 pt-5 pb-6 flex flex-col items-center text-center shadow-[0_2px_0_rgba(0,0,0,0.03)]">
-                            <Character code={x.code} size={120} className="transition-transform group-hover:-translate-y-1.5" />
+                            <TypeArt code={x.code} size={120} className="transition-transform group-hover:-translate-y-1.5" />
                             <span className="mt-2 font-extrabold text-xl" style={{ color: g.deep }}>
                               {x.name}
                             </span>

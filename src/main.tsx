@@ -11,6 +11,7 @@ import Unlock from './pages/Unlock'
 import Types from './pages/Types'
 import TypeDetail from './pages/TypeDetail'
 import Theory from './pages/Theory'
+import Kids, { KidResult } from './pages/Kids'
 import MyResults from './pages/MyResults'
 import NotFound from './pages/NotFound'
 import MiniTest from './pages/MiniTest'
@@ -41,6 +42,8 @@ createRoot(document.getElementById('root')!).render(
           <Route path="types" element={<Types />} />
           <Route path="types/:code" element={<TypeDetail />} />
           <Route path="theory" element={<Theory />} />
+          <Route path="kids" element={<Kids />} />
+          <Route path="kids/:code" element={<KidResult />} />
           <Route path="me" element={<MyResults />} />
           <Route path="*" element={<NotFound />} />
         </Route>

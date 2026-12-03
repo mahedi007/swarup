@@ -1,5 +1,6 @@
 import { Link, useParams } from 'react-router-dom'
-import { Character } from '../components/Character'
+import { Character, TypeArt } from '../components/Character'
+import { Scene } from '../components/Portrait'
 import { Comments } from '../components/Comments'
 import { FamousSlider } from '../components/FamousSlider'
 import { Wave } from '../components/Wave'
@@ -26,7 +27,8 @@ export default function TypeDetail() {
 
   return (
     <div>
-      <section style={{ background: g.soft }}>
+      <section className="relative isolate overflow-clip" style={{ background: g.soft }}>
+        <Scene g={g} className="absolute inset-0 w-full h-full -z-10" />
         <div className="mx-auto max-w-6xl px-5 pt-10 md:pt-14 grid md:grid-cols-[1.2fr_1fr] gap-6 items-end">
           <div className="pb-6 md:pb-14 text-center md:text-left">
             <p className="font-semibold" style={{ color: g.deep }}>
@@ -41,7 +43,7 @@ export default function TypeDetail() {
             <p className="mt-4 text-lg max-w-[46ch] mx-auto md:mx-0 text-ink">{type.tagline}</p>
           </div>
           <div className="flex justify-center md:justify-end">
-            <Character code={type.code} size={260} className="w-48 md:w-[260px] h-auto -mb-3" />
+            <TypeArt code={type.code} size={260} className="w-48 md:w-[260px] h-auto md:mr-10" />
           </div>
         </div>
       </section>

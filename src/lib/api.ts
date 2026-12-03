@@ -34,6 +34,8 @@ export const api = {
 export interface PublicSettings {
   price: number
   note: string
-  methods: Record<'bkash' | 'nagad' | 'rocket', { enabled: boolean; number: string; type: string }>
+  methods: Record<'bkash' | 'nagad' | 'rocket', { enabled: boolean; number: string; type: string; qr: string | null }>
   bkashApi: boolean
+  supportkori: string | null
+  email: string | null
 }

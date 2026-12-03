@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { GROUP_ORDER } from '../../shared/types'
-import { Character } from '../components/Character'
+import { TypeArt } from '../components/Character'
+import { Scene } from '../components/Portrait'
 import { Wave } from '../components/Wave'
 import { useContent } from '../lib/content'
 import { usePageTitle } from '../lib/usePageTitle'
@@ -31,15 +32,18 @@ export default function Types() {
                   {types
                     .filter((x) => x.group === gk)
                     .map((x) => (
-                      <Link key={x.code} to={`/types/${x.code.toLowerCase()}`} className="group bg-white rounded-3xl p-6 flex flex-col items-center text-center">
-                        <Character code={x.code} size={170} className="transition-transform group-hover:-translate-y-2" />
-                        <span className="mt-3 font-extrabold text-2xl" style={{ color: g.deep }}>
+                      <Link key={x.code} to={`/types/${x.code.toLowerCase()}`} className="group bg-white rounded-3xl overflow-clip flex flex-col items-center text-center pb-6">
+                        <span className="relative isolate w-full flex justify-center pt-5" style={{ background: g.soft }}>
+                          <Scene g={g} className="absolute inset-0 w-full h-full -z-10" />
+                          <TypeArt code={x.code} size={150} className="w-[150px] h-auto -mb-2 transition-transform group-hover:-translate-y-2" />
+                        </span>
+                        <span className="mt-4 px-5 font-extrabold text-2xl" style={{ color: g.deep }}>
                           {x.name}
                         </span>
-                        <span className="text-sm font-semibold text-ink-soft">
+                        <span className="px-5 text-sm font-semibold text-ink-soft">
                           {x.code} <span className="font-normal">{x.nameEn}</span>
                         </span>
-                        <span className="mt-3 text-[0.95rem] text-ink-soft">{x.tagline}</span>
+                        <span className="mt-3 px-5 text-[0.95rem] text-ink-soft">{x.tagline}</span>
                       </Link>
                     ))}
                 </div>
