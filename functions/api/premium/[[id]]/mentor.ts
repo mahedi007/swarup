@@ -3,6 +3,7 @@ import type { TraitScore } from '../../../../shared/scoring'
 import { TYPE_BY_CODE } from '../../../../shared/types'
 import { fail, getSettings, json, readJson, requirePremium, type Env } from '../../../_lib/core'
 import { extraTraitsWithAverages } from '../../../_lib/extra'
+import { askAI, type AiError } from '../../../_lib/ai'
 
 const today = () => Math.floor((Date.now() + 6 * 3600_000) / 86400_000)
 
@@ -66,29 +67,13 @@ ${profile}
 
   let reply = ''
   try {
-    if (p === 'gemini') {
-      const model = env.GEMINI_MODEL || 'gemini-2.5-flash'
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY! },
-        body: JSON.stringify({
-          system_instruction: { parts: [{ text: system }] },
-          contents: msgs.map((m) => ({ role: m.role, parts: [{ text: m.text }] })),
-          generationConfig: { temperature: 0.7, maxOutputTokens: 900 },
-        }),
-      })
-      const data = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[]; error?: { message?: string } }
-      if (!res.ok) throw new Error(data.error?.message || String(res.status))
-      reply = (data.candidates?.[0]?.content?.parts || []).map((x) => x.text || '').join('').trim()
-    } else {
-      const out = (await env.AI!.run(env.WORKERS_AI_MODEL || '@cf/google/gemma-3-12b-it', {
-        messages: [{ role: 'system', content: system }, ...msgs.map((m) => ({ role: m.role === 'model' ? 'assistant' : 'user', content: m.text }))],
-        max_tokens: 900,
-      })) as { response?: string }
-      reply = (out.response || '').trim()
-    }
+    reply = (await askAI(env, system, msgs)).reply
   } catch (e) {
-    console.error('mentor error', e)
+    console.error('mentor error', (e as Error).message)
+    // remember the latest failure so the admin can see why
+    await env.DB.prepare(`INSERT INTO settings (key, value) VALUES ('mentor_last_error', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`)
+      .bind(JSON.stringify({ at: Date.now(), detail: (e as Error).message.slice(0, 1500), hint: (e as AiError).hint ?? '' }))
+      .run()
     return fail('AI পরামর্শকের সঙ্গে সংযোগ করা যায়নি। একটু পরে আবার চেষ্টা করুন।', 502)
   }
   if (!reply) return fail('উত্তর তৈরি করা যায়নি। প্রশ্নটি একটু অন্যভাবে লিখে দেখুন।', 502)

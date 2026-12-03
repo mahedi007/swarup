@@ -821,6 +821,67 @@ function TrafficPage() {
   )
 }
 
+interface AiTestResult {
+  ok: boolean
+  reply?: string
+  provider?: string
+  model?: string
+  detail?: string
+  hint?: string
+  ms: number
+  connected: { gemini: boolean; workers: boolean; geminiModel: string | null }
+  lastError: { at: number; detail: string; hint: string } | null
+}
+
+function AiTest() {
+  const { call } = useAdmin()
+  const [busy, setBusy] = useState(false)
+  const [r, setR] = useState<AiTestResult | null>(null)
+  async function run() {
+    setBusy(true)
+    try {
+      setR(await call((t) => api.post<AiTestResult>('/api/admin/ai-test', {}, t)))
+    } catch (e) {
+      setR({ ok: false, detail: (e as Error).message, ms: 0, connected: { gemini: false, workers: false, geminiModel: null }, lastError: null })
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <div className="mt-5 border-t border-line pt-4">
+      <button type="button" className="btn btn-ghost !py-2" onClick={run} disabled={busy}>
+        {busy ? 'পরীক্ষা হচ্ছে…' : 'AI সংযোগ পরীক্ষা করুন'}
+      </button>
+      {r && (
+        <div className={`mt-3 rounded-xl p-4 text-sm ${r.ok ? 'bg-emerald-50' : 'bg-red-50'}`}>
+          <p className="text-ink-soft">
+            যুক্ত আছে: Gemini {r.connected.gemini ? '✓' : '✗'}, Workers AI {r.connected.workers ? '✓' : '✗'}
+            {r.connected.geminiModel ? ` (GEMINI_MODEL = ${r.connected.geminiModel})` : ''}
+          </p>
+          {r.ok ? (
+            <>
+              <p className="mt-2 font-semibold text-emerald-800">
+                কাজ করছে: {r.provider === 'gemini' ? 'Gemini' : 'Workers AI'} — {r.model} ({bn(r.ms)} ms)
+              </p>
+              <p className="mt-1">উত্তর: {r.reply}</p>
+            </>
+          ) : (
+            <>
+              <p className="mt-2 font-semibold text-red-800">{r.hint || 'সংযোগ হয়নি।'}</p>
+              <pre className="mt-2 whitespace-pre-wrap break-words text-xs text-ink-soft">{r.detail}</pre>
+            </>
+          )}
+          {r.lastError && (
+            <p className="mt-3 text-xs text-ink-soft">
+              ব্যবহারকারীর শেষ ব্যর্থ প্রশ্ন: {fmtTime(r.lastError.at)} — {r.lastError.hint}
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
 // ---------------- settings ----------------
 function SettingsPage() {
   usePageTitle('সেটিংস — অ্যাডমিন')
@@ -992,6 +1053,7 @@ function SettingsPage() {
           <input type="number" min={1} max={200} className="field !w-24 !py-2" value={s.mentor_daily_limit} onChange={(e) => set('mentor_daily_limit', e.target.value)} />
           <span className="text-sm text-ink-soft">টি প্রশ্ন</span>
         </label>
+        <AiTest />
       </section>
 
       <section className="bg-white rounded-2xl border border-line p-6">
