@@ -104,6 +104,10 @@ export async function ensureSchema(db: D1Database) {
       created_at INTEGER NOT NULL
     )`),
     db.prepare(`CREATE INDEX IF NOT EXISTS idx_comments_type ON comments (type, status, created_at)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS pageviews (day INTEGER NOT NULL, path TEXT NOT NULL, device TEXT NOT NULL, views INTEGER NOT NULL, PRIMARY KEY (day, path, device))`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS visitors (day INTEGER NOT NULL, vid TEXT NOT NULL, device TEXT NOT NULL, PRIMARY KEY (day, vid))`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS presence (vid TEXT PRIMARY KEY, path TEXT NOT NULL, device TEXT NOT NULL, seen INTEGER NOT NULL)`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS idx_presence_seen ON presence (seen)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS mentor_usage (result_id TEXT NOT NULL, day INTEGER NOT NULL, count INTEGER NOT NULL, PRIMARY KEY (result_id, day))`),
   ])
   // columns added in later versions
@@ -133,6 +137,14 @@ export const DEFAULT_SETTINGS: Record<string, string> = {
   mentor_daily_limit: '20',
   comments_enabled: '1',
   comments_moderation: '0',
+  live_counter_enabled: '0',
+  supportkori_enabled: '0',
+  supportkori_url: '',
+  email_enabled: '1',
+  payment_email: 'mahedi.pro@gmail.com',
+  bkash_hide_number: '0',
+  nagad_hide_number: '0',
+  rocket_hide_number: '0',
 }
 
 export async function getSettings(db: D1Database): Promise<Record<string, string>> {
@@ -193,7 +205,7 @@ export function safeEqual(a: string, b: string): boolean {
 export async function getContent(db: D1Database, keys?: string[]): Promise<Record<string, unknown>> {
   const stmt = keys?.length
     ? db.prepare(`SELECT key, value FROM content WHERE key IN (${keys.map(() => '?').join(',')})`).bind(...keys)
-    : db.prepare(`SELECT key, value FROM content WHERE key != 'logo'`)
+    : db.prepare(`SELECT key, value FROM content WHERE key != 'logo' AND key NOT LIKE 'qr:%' AND key NOT LIKE 'art:%'`)
   const { results } = await stmt.all<{ key: string; value: string }>()
   const out: Record<string, unknown> = {}
   for (const r of results) {
